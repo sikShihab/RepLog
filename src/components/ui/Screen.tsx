@@ -56,9 +56,9 @@ const styles = StyleSheet.create({
     flex: 1
   },
   content: {
-    paddingHorizontal: spacing.lg,
+    paddingHorizontal: spacing.md,
     paddingTop: spacing.md,
     paddingBottom: spacing.xxl,
-    gap: spacing.lg
+    gap: spacing.md
   }
 });

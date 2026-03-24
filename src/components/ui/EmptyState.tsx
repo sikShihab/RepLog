@@ -26,7 +26,7 @@ export const EmptyState = ({ title, body, actionLabel, onAction }: EmptyStatePro
 const styles = StyleSheet.create({
   container: {
     paddingVertical: spacing.xxl,
-    gap: spacing.lg,
+    gap: spacing.md,
     alignItems: "center"
   },
   center: {

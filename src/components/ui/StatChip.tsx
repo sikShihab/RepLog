@@ -2,7 +2,7 @@ import { ReactNode } from "react";
 import { StyleSheet, View } from "react-native";
 
 import { AppText } from "@/components/ui/AppText";
-import { colors, radii, spacing } from "@/theme";
+import { colors, radii, shadows, spacing } from "@/theme";
 
 interface StatChipProps {
   label: string;
@@ -13,8 +13,8 @@ interface StatChipProps {
 
 const toneMap = {
   accent: colors.accentSoft,
-  warning: "rgba(255, 184, 77, 0.18)",
-  success: "rgba(104, 240, 143, 0.18)"
+  warning: colors.warningSoft,
+  success: colors.successSoft
 };
 
 export const StatChip = ({ label, value, icon, tone = "accent" }: StatChipProps) => (
@@ -34,26 +34,22 @@ export const StatChip = ({ label, value, icon, tone = "accent" }: StatChipProps)
 const styles = StyleSheet.create({
   chip: {
     flex: 1,
-    minHeight: 136,
-    borderRadius: radii.md,
+    minHeight: 148,
+    borderRadius: radii.lg,
     backgroundColor: colors.card,
     borderWidth: 1,
     borderColor: colors.border,
-    padding: spacing.lg,
+    padding: spacing.md,
     gap: spacing.md,
-    shadowColor: "#000000",
-    shadowOffset: { width: 0, height: 12 },
-    shadowOpacity: 0.2,
-    shadowRadius: 18,
-    elevation: 8
+    ...shadows.soft
   },
   header: {
-    gap: spacing.md
+    gap: spacing.sm
   },
   iconWrap: {
-    width: 40,
-    height: 40,
-    borderRadius: 20,
+    width: 44,
+    height: 44,
+    borderRadius: 22,
     alignItems: "center",
     justifyContent: "center"
   }

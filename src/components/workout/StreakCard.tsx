@@ -1,9 +1,10 @@
 import { Ionicons } from "@expo/vector-icons";
 import { useEffect, useRef } from "react";
 import { Animated, StyleSheet, View } from "react-native";
+import { LinearGradient } from "expo-linear-gradient";
 
 import { AppText } from "@/components/ui/AppText";
-import { colors, radii, spacing } from "@/theme";
+import { colors, radii, shadows, spacing } from "@/theme";
 
 interface StreakCardProps {
   streak: number;
@@ -35,10 +36,15 @@ export const StreakCard = ({
 
   return (
     <Animated.View style={{ opacity, transform: [{ scale }] }}>
-      <View style={styles.card}>
+      <LinearGradient
+        colors={["rgba(255, 184, 77, 0.15)", "rgba(255, 184, 77, 0.03)"]}
+        start={{ x: 0, y: 0 }}
+        end={{ x: 1, y: 1 }}
+        style={styles.card}
+      >
         <View style={styles.header}>
           <View style={styles.iconWrap}>
-            <Ionicons color={colors.warning} name="flame" size={18} />
+            <Ionicons color={colors.warning} name="flame" size={20} />
           </View>
           <AppText variant="caption" color={colors.textMuted}>
             STREAK
@@ -55,44 +61,39 @@ export const StreakCard = ({
         </View>
 
         <AppText color={colors.textMuted}>{message}</AppText>
-      </View>
+      </LinearGradient>
     </Animated.View>
   );
 };
 
 const styles = StyleSheet.create({
   card: {
-    backgroundColor: colors.card,
-    borderRadius: 18,
-    padding: spacing.lg,
-    gap: spacing.md,
+    borderRadius: radii.md,
+    padding: spacing.md,
+    gap: spacing.sm,
     borderWidth: 1,
     borderColor: colors.border,
-    shadowColor: "#000000",
-    shadowOffset: { width: 0, height: 12 },
-    shadowOpacity: 0.22,
-    shadowRadius: 20,
-    elevation: 8
+    ...shadows.soft
   },
   header: {
     flexDirection: "row",
     alignItems: "center",
-    gap: spacing.md
+    gap: spacing.sm
   },
   iconWrap: {
-    width: 36,
-    height: 36,
-    borderRadius: 18,
+    width: 40,
+    height: 40,
+    borderRadius: 20,
     alignItems: "center",
     justifyContent: "center",
-    backgroundColor: "rgba(255, 184, 77, 0.16)"
+    backgroundColor: colors.warningSoft
   },
   valueBlock: {
-    gap: 6
+    gap: 4
   },
   value: {
-    fontSize: 52,
-    lineHeight: 56,
+    fontSize: 56,
+    lineHeight: 60,
     color: colors.text
   }
 });

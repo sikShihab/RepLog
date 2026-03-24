@@ -2,7 +2,7 @@ import { Text, TextProps, TextStyle } from "react-native";
 
 import { colors } from "@/theme";
 
-type Variant = "display" | "title" | "body" | "caption" | "label";
+type Variant = "display" | "title" | "body" | "caption" | "label" | "section";
 type Weight = "light" | "medium" | "bold";
 
 interface AppTextProps extends TextProps {
@@ -13,27 +13,34 @@ interface AppTextProps extends TextProps {
 
 const variantStyles: Record<Variant, TextStyle> = {
   display: {
-    fontSize: 38,
-    lineHeight: 44,
+    fontSize: 34,
+    lineHeight: 40,
     letterSpacing: -0.8
   },
   title: {
-    fontSize: 24,
-    lineHeight: 30,
+    fontSize: 26,
+    lineHeight: 32,
     letterSpacing: -0.4
+  },
+  section: {
+    fontSize: 18,
+    lineHeight: 24,
+    letterSpacing: -0.2
   },
   body: {
     fontSize: 16,
     lineHeight: 24
   },
-  caption: {
-    fontSize: 13,
-    lineHeight: 20
-  },
   label: {
     fontSize: 15,
     lineHeight: 20,
     letterSpacing: 0.1
+  },
+  caption: {
+    fontSize: 13,
+    lineHeight: 18,
+    letterSpacing: 0.4,
+    textTransform: "none"
   }
 };
 

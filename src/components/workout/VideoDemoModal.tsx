@@ -6,7 +6,7 @@ import { AppText } from "@/components/ui/AppText";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { ExerciseTemplate } from "@/types";
-import { colors, spacing } from "@/theme";
+import { colors, radii, spacing } from "@/theme";
 
 interface VideoDemoModalProps {
   exercise: ExerciseTemplate | null;
@@ -15,7 +15,7 @@ interface VideoDemoModalProps {
 }
 
 export const VideoDemoModal = ({ exercise, visible, onClose }: VideoDemoModalProps) => (
-  <Modal visible={visible} transparent animationType="slide">
+  <Modal visible={visible} transparent animationType="slide" statusBarTranslucent>
     <View style={styles.overlay}>
       <Card style={styles.card}>
         {exercise ? (
@@ -35,12 +35,17 @@ export const VideoDemoModal = ({ exercise, visible, onClose }: VideoDemoModalPro
             <View style={styles.tipBlock}>
               <View style={styles.tipHeader}>
                 <Ionicons color={colors.accent} name="sparkles" size={18} />
-                <AppText weight="bold">Coaching Tips</AppText>
+                <AppText variant="section" weight="bold">
+                  Coaching Tips
+                </AppText>
               </View>
               {exercise.tips.map((tip) => (
-                <AppText key={tip} color={colors.textMuted}>
-                  - {tip}
-                </AppText>
+                <View key={tip} style={styles.tipRow}>
+                  <View style={styles.tipDot} />
+                  <AppText color={colors.textMuted} style={styles.tipText}>
+                    {tip}
+                  </AppText>
+                </View>
               ))}
             </View>
           </>
@@ -53,8 +58,8 @@ export const VideoDemoModal = ({ exercise, visible, onClose }: VideoDemoModalPro
 const styles = StyleSheet.create({
   overlay: {
     flex: 1,
-    backgroundColor: "rgba(0, 0, 0, 0.84)",
-    padding: spacing.lg,
+    backgroundColor: colors.overlay,
+    padding: spacing.md,
     justifyContent: "center"
   },
   card: {
@@ -64,7 +69,7 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
-    gap: spacing.md
+    gap: spacing.sm
   },
   titleWrap: {
     flex: 1,
@@ -72,10 +77,11 @@ const styles = StyleSheet.create({
   },
   videoFrame: {
     overflow: "hidden",
-    borderRadius: 18,
+    borderRadius: radii.lg,
     height: 220,
     borderWidth: 1,
-    borderColor: colors.border
+    borderColor: colors.border,
+    backgroundColor: colors.background
   },
   tipBlock: {
     gap: spacing.sm
@@ -84,5 +90,20 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     gap: spacing.xs
+  },
+  tipRow: {
+    flexDirection: "row",
+    alignItems: "flex-start",
+    gap: 10
+  },
+  tipDot: {
+    width: 6,
+    height: 6,
+    borderRadius: 3,
+    marginTop: 9,
+    backgroundColor: colors.accent
+  },
+  tipText: {
+    flex: 1
   }
 });

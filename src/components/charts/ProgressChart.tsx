@@ -11,15 +11,15 @@ interface ProgressChartProps {
   data: ProgressPoint[];
 }
 
-const chartWidth = Dimensions.get("window").width - spacing.lg * 2 - 40;
+const chartWidth = Dimensions.get("window").width - spacing.md * 2 - 40;
 
 export const ProgressChart = ({ data }: ProgressChartProps) => {
   if (!data.length) {
     return (
       <Card>
         <EmptyState
-          title="No progress data yet"
-          body="Start your first workout to unlock progress."
+          title="Start your first workout to unlock progress"
+          body="Your strength trend will appear here once you log a session."
         />
       </Card>
     );
@@ -54,6 +54,8 @@ export const ProgressChart = ({ data }: ProgressChartProps) => {
         hideDataPoints
         isAnimated
         animationDuration={700}
+        initialSpacing={0}
+        endSpacing={0}
       />
     </Card>
   );
@@ -61,9 +63,9 @@ export const ProgressChart = ({ data }: ProgressChartProps) => {
 
 const styles = StyleSheet.create({
   card: {
-    gap: spacing.lg
+    gap: spacing.md
   },
   header: {
-    gap: spacing.md
+    gap: spacing.sm
   }
 });

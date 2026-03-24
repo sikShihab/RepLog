@@ -1,11 +1,12 @@
 import { Ionicons } from "@expo/vector-icons";
 import { StyleSheet, View } from "react-native";
+import { LinearGradient } from "expo-linear-gradient";
 
 import { AppText } from "@/components/ui/AppText";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { WorkoutPlanType } from "@/types";
-import { colors, spacing } from "@/theme";
+import { colors, radii, shadows, spacing } from "@/theme";
 
 interface WorkoutHeroCardProps {
   title: WorkoutPlanType;
@@ -25,6 +26,14 @@ export const WorkoutHeroCard = ({
   onPress
 }: WorkoutHeroCardProps) => (
   <Card style={styles.card}>
+    <LinearGradient
+      colors={["rgba(53, 214, 255, 0.16)", "rgba(20, 146, 255, 0.02)"]}
+      start={{ x: 0, y: 0 }}
+      end={{ x: 1, y: 1 }}
+      style={styles.glow}
+      pointerEvents="none"
+    />
+
     <View style={styles.header}>
       <AppText variant="caption" weight="bold" color={colors.accent}>
         TODAY'S WORKOUT
@@ -68,7 +77,15 @@ export const WorkoutHeroCard = ({
 
 const styles = StyleSheet.create({
   card: {
-    gap: spacing.lg
+    gap: spacing.md,
+    overflow: "hidden"
+  },
+  glow: {
+    position: "absolute",
+    top: 0,
+    right: 0,
+    left: 0,
+    height: 180
   },
   header: {
     flexDirection: "row",
@@ -76,34 +93,29 @@ const styles = StyleSheet.create({
     alignItems: "center"
   },
   iconWrap: {
-    width: 40,
-    height: 40,
-    borderRadius: 20,
+    width: 42,
+    height: 42,
+    borderRadius: 21,
     alignItems: "center",
     justifyContent: "center",
     backgroundColor: colors.accentSoft
   },
   titleBlock: {
-    gap: spacing.md
+    gap: spacing.sm
   },
   metaRow: {
     flexDirection: "row",
-    gap: spacing.md
+    gap: spacing.sm
   },
   metaItem: {
     flex: 1,
-    gap: spacing.md,
-    padding: spacing.md,
-    borderRadius: 18,
-    backgroundColor: colors.cardAlt,
-    borderWidth: 1,
-    borderColor: colors.border
+    gap: spacing.sm,
+    padding: spacing.sm,
+    borderRadius: radii.md,
+    backgroundColor: "rgba(255, 255, 255, 0.04)"
   },
   buttonGlow: {
-    shadowColor: colors.accent,
-    shadowOffset: { width: 0, height: 0 },
-    shadowOpacity: 0.18,
-    shadowRadius: 16,
-    elevation: 8
+    ...shadows.glow,
+    borderRadius: radii.md
   }
 });

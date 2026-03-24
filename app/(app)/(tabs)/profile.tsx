@@ -1,5 +1,6 @@
+import { Ionicons } from "@expo/vector-icons";
 import { router } from "expo-router";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Modal, StyleSheet, View } from "react-native";
 
 import { AppText } from "@/components/ui/AppText";
@@ -10,7 +11,14 @@ import { Screen } from "@/components/ui/Screen";
 import { SkeletonBlock } from "@/components/ui/SkeletonBlock";
 import { goalLabels, levelLabels } from "@/constants/copy";
 import { useApp } from "@/hooks/useApp";
-import { colors, spacing } from "@/theme";
+import { colors, radii, shadows, spacing } from "@/theme";
+
+const profileRows = [
+  { key: "weight", label: "Weight", icon: "barbell-outline" },
+  { key: "height", label: "Height", icon: "resize-outline" },
+  { key: "goal", label: "Goal", icon: "flag-outline" },
+  { key: "level", label: "Level", icon: "flash-outline" }
+] as const;
 
 export default function ProfileScreen() {
   const { profile, signOut, updateProfile } = useApp();
@@ -22,11 +30,24 @@ export default function ProfileScreen() {
     age: String(profile?.age ?? "")
   });
 
+  useEffect(() => {
+    if (!profile) {
+      return;
+    }
+
+    setForm({
+      name: profile.name,
+      weight: String(profile.weight),
+      height: String(profile.height),
+      age: String(profile.age)
+    });
+  }, [profile]);
+
   if (!profile) {
     return (
       <Screen>
-        <SkeletonBlock height={200} />
         <SkeletonBlock height={220} />
+        <SkeletonBlock height={280} />
       </Screen>
     );
   }
@@ -37,6 +58,13 @@ export default function ProfileScreen() {
     .join("")
     .slice(0, 2)
     .toUpperCase();
+
+  const detailMap = {
+    weight: `${profile.weight} kg`,
+    height: `${profile.height} cm`,
+    goal: goalLabels[profile.goal],
+    level: levelLabels[profile.level]
+  };
 
   const handleSave = async () => {
     await updateProfile({
@@ -56,16 +84,20 @@ export default function ProfileScreen() {
   return (
     <Screen>
       <Card style={styles.heroCard}>
-        <View style={styles.avatar}>
-          <AppText variant="title" weight="bold">
-            {initials}
-          </AppText>
+        <View style={styles.avatarGlow}>
+          <View style={styles.avatar}>
+            <AppText variant="title" weight="bold">
+              {initials}
+            </AppText>
+          </View>
         </View>
         <View style={styles.heroText}>
-          <AppText variant="display" weight="bold">
+          <AppText variant="display" weight="bold" style={styles.center}>
             {profile.name}
           </AppText>
-          <AppText color={colors.textMuted}>{profile.email}</AppText>
+          <AppText color={colors.textMuted} style={styles.center}>
+            {profile.email}
+          </AppText>
         </View>
       </Card>
 
@@ -73,28 +105,29 @@ export default function ProfileScreen() {
         <AppText variant="title" weight="bold">
           Profile Details
         </AppText>
-        <View style={styles.rowBetween}>
-          <AppText color={colors.textMuted}>Weight</AppText>
-          <AppText weight="bold">{profile.weight} kg</AppText>
-        </View>
-        <View style={styles.rowBetween}>
-          <AppText color={colors.textMuted}>Height</AppText>
-          <AppText weight="bold">{profile.height} cm</AppText>
-        </View>
-        <View style={styles.rowBetween}>
-          <AppText color={colors.textMuted}>Goal</AppText>
-          <AppText weight="bold">{goalLabels[profile.goal]}</AppText>
-        </View>
-        <View style={styles.rowBetween}>
-          <AppText color={colors.textMuted}>Level</AppText>
-          <AppText weight="bold">{levelLabels[profile.level]}</AppText>
+        <View style={styles.detailsList}>
+          {profileRows.map((row) => (
+            <View key={row.key} style={styles.detailRow}>
+              <View style={styles.detailMeta}>
+                <View style={styles.detailIconWrap}>
+                  <Ionicons color={colors.accent} name={row.icon} size={18} />
+                </View>
+                <AppText color={colors.textMuted}>{row.label}</AppText>
+              </View>
+              <AppText variant="section" weight="bold">
+                {detailMap[row.key]}
+              </AppText>
+            </View>
+          ))}
         </View>
       </Card>
 
-      <Button label="Edit Profile" onPress={() => setEditing(true)} />
-      <Button label="Logout" onPress={handleLogout} variant="secondary" />
+      <View style={styles.actions}>
+        <Button label="Edit Profile" onPress={() => setEditing(true)} />
+        <Button label="Logout" onPress={handleLogout} variant="secondary" />
+      </View>
 
-      <Modal visible={editing} transparent animationType="slide">
+      <Modal visible={editing} transparent animationType="slide" statusBarTranslucent>
         <View style={styles.modalOverlay}>
           <Card style={styles.modalCard}>
             <AppText variant="title" weight="bold">
@@ -135,35 +168,68 @@ export default function ProfileScreen() {
 const styles = StyleSheet.create({
   heroCard: {
     alignItems: "center",
-    gap: spacing.lg
+    gap: spacing.md,
+    paddingVertical: spacing.lg
   },
   heroText: {
     alignItems: "center",
-    gap: spacing.md
+    gap: spacing.sm
+  },
+  center: {
+    textAlign: "center"
+  },
+  avatarGlow: {
+    borderRadius: radii.pill,
+    padding: 6,
+    backgroundColor: colors.accentSoft,
+    ...shadows.glow
   },
   avatar: {
-    width: 96,
-    height: 96,
-    borderRadius: 48,
-    backgroundColor: colors.accentSoft,
+    width: 108,
+    height: 108,
+    borderRadius: 54,
+    backgroundColor: colors.cardAlt,
     alignItems: "center",
-    justifyContent: "center"
+    justifyContent: "center",
+    borderWidth: 1,
+    borderColor: colors.border
   },
   infoCard: {
-    gap: spacing.lg
+    gap: spacing.md
   },
-  rowBetween: {
+  detailsList: {
+    gap: spacing.md
+  },
+  detailRow: {
     flexDirection: "row",
     alignItems: "center",
-    justifyContent: "space-between"
+    justifyContent: "space-between",
+    gap: spacing.sm,
+    paddingVertical: 2
+  },
+  detailMeta: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: spacing.sm
+  },
+  detailIconWrap: {
+    width: 40,
+    height: 40,
+    borderRadius: 20,
+    alignItems: "center",
+    justifyContent: "center",
+    backgroundColor: colors.cardAlt
+  },
+  actions: {
+    gap: spacing.sm
   },
   modalOverlay: {
     flex: 1,
     backgroundColor: colors.overlay,
     justifyContent: "center",
-    padding: spacing.lg
+    padding: spacing.md
   },
   modalCard: {
-    gap: spacing.lg
+    gap: spacing.md
   }
 });

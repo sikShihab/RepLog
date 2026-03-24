@@ -1,8 +1,17 @@
 import { Ionicons } from "@expo/vector-icons";
-import { useEffect, useRef, useState } from "react";
-import { Alert, Animated, ScrollView, StyleSheet, TextInput, View } from "react-native";
-import * as Haptics from "expo-haptics";
 import { router } from "expo-router";
+import * as Haptics from "expo-haptics";
+import { LinearGradient } from "expo-linear-gradient";
+import { useEffect, useRef, useState } from "react";
+import {
+  Alert,
+  Animated,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  TextInput,
+  View
+} from "react-native";
 
 import { AppText } from "@/components/ui/AppText";
 import { Button } from "@/components/ui/Button";
@@ -16,12 +25,16 @@ import { WorkoutSuccessOverlay } from "@/components/workout/WorkoutSuccessOverla
 import { workoutPlans } from "@/constants/plans";
 import { useApp } from "@/hooks/useApp";
 import { ExerciseTemplate, WorkoutPlanType } from "@/types";
-import { colors, radii, spacing } from "@/theme";
+import { colors, radii, shadows, spacing } from "@/theme";
 import { getWorkoutOfTheDay } from "@/utils/date";
+import { getLatestInsight } from "@/utils/progress";
 
 type SetInputMap = Record<string, { weight: string; reps: string }>;
 
 const planOptions: WorkoutPlanType[] = ["Push", "Pull", "Legs", "Full Body"];
+
+const sanitizeDecimal = (value: string) => value.replace(/[^0-9.]/g, "");
+const sanitizeInteger = (value: string) => value.replace(/[^0-9]/g, "");
 
 export default function WorkoutScreen() {
   const {
@@ -30,11 +43,14 @@ export default function WorkoutScreen() {
     updateSet,
     setWorkoutPosition,
     finishWorkout,
-    discardWorkout
+    discardWorkout,
+    workoutHistory
   } = useApp();
   const [inputs, setInputs] = useState<SetInputMap>({});
+  const [focusedField, setFocusedField] = useState<string | null>(null);
   const [restVisible, setRestVisible] = useState(false);
   const [restSeconds, setRestSeconds] = useState(0);
+  const [upcomingExerciseLabel, setUpcomingExerciseLabel] = useState<string | null>(null);
   const [videoExercise, setVideoExercise] = useState<ExerciseTemplate | null>(null);
   const [showSuccess, setShowSuccess] = useState(false);
   const [recentCompletedKey, setRecentCompletedKey] = useState<string | null>(null);
@@ -46,6 +62,8 @@ export default function WorkoutScreen() {
   const activePlan = activeWorkout
     ? workoutPlans.find((entry) => entry.type === activeWorkout.planType)
     : workoutPlans.find((entry) => entry.type === getWorkoutOfTheDay());
+
+  const insight = getLatestInsight(workoutHistory);
 
   useEffect(() => {
     if (!activeWorkout) {
@@ -74,11 +92,18 @@ export default function WorkoutScreen() {
       return;
     }
 
-    scrollRef.current?.scrollTo({
-      y: activeWorkout.currentExerciseIndex * 320,
-      animated: true
-    });
-  }, [activeWorkout?.currentExerciseIndex]);
+    const timer = setTimeout(() => {
+      const estimatedOffset = activeWorkout.currentExerciseIndex * 336 +
+        (activeWorkout.currentSetNumber - 1) * 118;
+
+      scrollRef.current?.scrollTo({
+        y: Math.max(0, estimatedOffset),
+        animated: true
+      });
+    }, 160);
+
+    return () => clearTimeout(timer);
+  }, [activeWorkout?.currentExerciseIndex, activeWorkout?.currentSetNumber]);
 
   useEffect(() => {
     if (!activeWorkout || restVisible) {
@@ -91,14 +116,15 @@ export default function WorkoutScreen() {
       ? weightRefs.current[key]
       : !currentValues?.reps
         ? repsRefs.current[key]
-        : weightRefs.current[key];
+        : repsRefs.current[key] ?? weightRefs.current[key];
 
-    const timer = setTimeout(() => target?.focus(), 160);
+    const timer = setTimeout(() => target?.focus(), 180);
     return () => clearTimeout(timer);
   }, [
     activeWorkout?.currentExerciseIndex,
     activeWorkout?.currentSetNumber,
     activeWorkout?.id,
+    inputs,
     restVisible
   ]);
 
@@ -112,6 +138,7 @@ export default function WorkoutScreen() {
         if (current <= 1) {
           clearInterval(timer);
           setRestVisible(false);
+          setUpcomingExerciseLabel(null);
           Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
           return 0;
         }
@@ -144,6 +171,18 @@ export default function WorkoutScreen() {
 
   const handleChoosePlan = async (type: WorkoutPlanType) => {
     await startWorkout(type);
+  };
+
+  const handleInputChange = (key: string, field: "weight" | "reps", value: string) => {
+    const sanitized = field === "weight" ? sanitizeDecimal(value) : sanitizeInteger(value);
+
+    setInputs((current) => ({
+      ...current,
+      [key]: {
+        weight: field === "weight" ? sanitized : current[key]?.weight ?? "",
+        reps: field === "reps" ? sanitized : current[key]?.reps ?? ""
+      }
+    }));
   };
 
   const handleCompleteSet = async (exerciseIndex: number, setNumber: number) => {
@@ -179,8 +218,12 @@ export default function WorkoutScreen() {
 
     const nextExerciseIndex = isLastSetInExercise ? exerciseIndex + 1 : exerciseIndex;
     const nextSetNumber = isLastSetInExercise ? 1 : setNumber + 1;
+    const nextExercise = activeWorkout.exercises[nextExerciseIndex];
 
     await setWorkoutPosition(nextExerciseIndex, nextSetNumber);
+    setUpcomingExerciseLabel(
+      isLastSetInExercise ? nextExercise?.exerciseName ?? null : exercise.exerciseName
+    );
     setRestSeconds(exercise.restSeconds);
     setRestVisible(true);
   };
@@ -217,9 +260,12 @@ export default function WorkoutScreen() {
           style: "default",
           onPress: async () => {
             await finishWorkout();
+            await Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
             setShowSuccess(true);
-            setTimeout(() => setShowSuccess(false), 1500);
-            router.push("/(app)/(tabs)/progress");
+            setTimeout(() => {
+              setShowSuccess(false);
+              router.push("/(app)/(tabs)/progress");
+            }, 1500);
           }
         }
       ]
@@ -229,28 +275,30 @@ export default function WorkoutScreen() {
   if (!activeWorkout || !activePlan) {
     return (
       <Screen>
-        <View style={styles.header}>
+        <View style={styles.discoveryHeader}>
           <AppText variant="display" weight="bold">
             Workout
           </AppText>
           <AppText color={colors.textMuted}>
-            Start a plan and SetLog drops you straight into the first working set.
+            Start a plan and SetLog drops you straight into your first working set.
           </AppText>
         </View>
 
-        <Card style={styles.planPreview}>
+        <LinearGradient
+          colors={["rgba(53, 214, 255, 0.18)", "rgba(20, 146, 255, 0.06)"]}
+          start={{ x: 0, y: 0 }}
+          end={{ x: 1, y: 1 }}
+          style={styles.planPreview}
+        >
           <AppText variant="caption" weight="bold" color={colors.accent}>
             WORKOUT OF THE DAY
           </AppText>
-          <AppText variant="title" weight="bold">
+          <AppText variant="display" weight="bold">
             {getWorkoutOfTheDay()}
           </AppText>
-          <AppText color={colors.textMuted}>Fast logging, clear rest, no extra steps.</AppText>
-          <Button
-            label="Start Workout"
-            onPress={() => handleChoosePlan(getWorkoutOfTheDay())}
-          />
-        </Card>
+          <AppText color={colors.textMuted}>Fast logging, smooth rest, and zero guesswork.</AppText>
+          <Button label="Start Workout" onPress={() => handleChoosePlan(getWorkoutOfTheDay())} />
+        </LinearGradient>
 
         <View style={styles.planList}>
           {planOptions.map((option) => {
@@ -259,16 +307,14 @@ export default function WorkoutScreen() {
               <Card key={option} style={styles.optionCard}>
                 <View style={styles.rowBetween}>
                   <View style={styles.optionMeta}>
-                    <AppText weight="bold">{option}</AppText>
+                    <AppText variant="section" weight="bold">
+                      {option}
+                    </AppText>
                     <AppText color={colors.textMuted}>
-                      {optionPlan?.durationMinutes} min | {optionPlan?.exercises.length} exercises
+                      {optionPlan?.durationMinutes} min • {optionPlan?.exercises.length} exercises
                     </AppText>
                   </View>
-                  <Button
-                    label="Start"
-                    onPress={() => handleChoosePlan(option)}
-                    variant="secondary"
-                  />
+                  <Button label="Start" onPress={() => handleChoosePlan(option)} variant="secondary" />
                 </View>
               </Card>
             );
@@ -277,16 +323,13 @@ export default function WorkoutScreen() {
 
         <EmptyState
           title="No trainer? No problem."
-          body="SetLog handles the structure, pacing, and tracking so you can just lift."
+          body="SetLog keeps the structure, pacing, and tracking clean so you can focus on the lift."
         />
       </Screen>
     );
   }
 
-  const totalSets = activeWorkout.exercises.reduce(
-    (sum, exercise) => sum + exercise.sets.length,
-    0
-  );
+  const totalSets = activeWorkout.exercises.reduce((sum, exercise) => sum + exercise.sets.length, 0);
   const completedSets = activeWorkout.exercises.reduce(
     (sum, exercise) => sum + exercise.sets.filter((setItem) => setItem.reps > 0).length,
     0
@@ -298,21 +341,39 @@ export default function WorkoutScreen() {
 
   return (
     <Screen scroll={false} contentStyle={styles.flexContent}>
-      <View style={styles.topBlock}>
+      <LinearGradient
+        colors={["rgba(53, 214, 255, 0.12)", "rgba(11, 11, 15, 0)"]}
+        start={{ x: 0.5, y: 0 }}
+        end={{ x: 0.5, y: 1 }}
+        style={styles.topGlow}
+        pointerEvents="none"
+      />
+
+      <Card style={styles.topPanel}>
         <View style={styles.headerRow}>
           <View style={styles.headerText}>
             <AppText variant="display" weight="bold">
               {activeWorkout.planType} Day
             </AppText>
-            <AppText color={colors.textMuted}>
-              {completedExercises} / {activeWorkout.exercises.length} exercises completed
-            </AppText>
+            <AppText color={colors.textMuted}>{insight.title}. {insight.body}</AppText>
           </View>
           <Button label="Discard" onPress={handleDiscard} variant="ghost" />
         </View>
+
+        <View style={styles.progressMeta}>
+          <View style={styles.progressPill}>
+            <Ionicons color={colors.accent} name="barbell-outline" size={16} />
+            <AppText variant="label" weight="bold" color={colors.accent}>
+              {completedExercises} / {activeWorkout.exercises.length} exercises completed
+            </AppText>
+          </View>
+          <AppText variant="caption" color={colors.textMuted}>
+            {completedSets} of {totalSets} sets logged
+          </AppText>
+        </View>
+
         <ProgressBar progress={progress} />
-        <AppText color={colors.textMuted}>Consistency wins. Stay smooth and keep moving.</AppText>
-      </View>
+      </Card>
 
       <ScrollView
         ref={scrollRef}
@@ -341,7 +402,7 @@ export default function WorkoutScreen() {
                     {exercise.exerciseName}
                   </AppText>
                   <AppText color={colors.textMuted}>
-                    {exercise.sets.length} sets | {exercise.sets[0]?.targetReps ?? "Custom reps"} | Rest {exercise.restSeconds}s
+                    {exercise.sets.length} sets • {exercise.sets[0]?.targetReps ?? "Custom reps"} • Rest {exercise.restSeconds}s
                   </AppText>
                 </View>
                 <Button label="Video" onPress={() => setVideoExercise(template)} variant="secondary" />
@@ -353,73 +414,125 @@ export default function WorkoutScreen() {
                   const isActiveSet =
                     activeWorkout.currentExerciseIndex === exerciseIndex &&
                     activeWorkout.currentSetNumber === setItem.setNumber;
+                  const isCompleted = setItem.reps > 0;
                   const isRecentlyCompleted = recentCompletedKey === key;
 
                   return (
-                    <View key={key} style={[styles.setRow, isActiveSet && styles.activeSetRow]}>
-                      <View style={styles.setTag}>
-                        <AppText weight="bold">Set {setItem.setNumber}</AppText>
+                    <View
+                      key={key}
+                      style={[
+                        styles.setRow,
+                        isActiveSet && styles.activeSetRow,
+                        isCompleted && styles.completedSetRow
+                      ]}
+                    >
+                      <View style={styles.setHeader}>
+                        <View style={styles.setBadge}>
+                          <AppText variant="label" weight="bold">
+                            Set {setItem.setNumber}
+                          </AppText>
+                          <AppText variant="caption" color={colors.textMuted}>
+                            Target {setItem.targetReps}
+                          </AppText>
+                        </View>
+                        {isCompleted ? (
+                          <View style={styles.completedBadge}>
+                            <Ionicons color={colors.success} name="checkmark" size={14} />
+                            <AppText variant="caption" weight="bold" color={colors.success}>
+                              Logged
+                            </AppText>
+                          </View>
+                        ) : isActiveSet ? (
+                          <View style={styles.activeBadge}>
+                            <AppText variant="caption" weight="bold" color={colors.accent}>
+                              Active
+                            </AppText>
+                          </View>
+                        ) : null}
                       </View>
-                      <TextInput
-                        ref={(input) => {
-                          weightRefs.current[key] = input;
-                        }}
-                        style={styles.setInput}
-                        keyboardType="decimal-pad"
-                        value={inputs[key]?.weight ?? ""}
-                        onChangeText={(value) =>
-                          setInputs((current) => ({
-                            ...current,
-                            [key]: {
-                              ...current[key],
-                              weight: value,
-                              reps: current[key]?.reps ?? ""
-                            }
-                          }))
-                        }
-                        placeholder="kg"
-                        placeholderTextColor={colors.textFaint}
-                      />
-                      <TextInput
-                        ref={(input) => {
-                          repsRefs.current[key] = input;
-                        }}
-                        style={styles.setInput}
-                        keyboardType="number-pad"
-                        value={inputs[key]?.reps ?? ""}
-                        onChangeText={(value) =>
-                          setInputs((current) => ({
-                            ...current,
-                            [key]: {
-                              ...current[key],
-                              reps: value,
-                              weight: current[key]?.weight ?? ""
-                            }
-                          }))
-                        }
-                        placeholder="reps"
-                        placeholderTextColor={colors.textFaint}
-                      />
-                      <Button
-                        label={setItem.reps > 0 ? "Done" : "Complete"}
-                        onPress={() => handleCompleteSet(exerciseIndex, setItem.setNumber)}
-                        variant={setItem.reps > 0 ? "ghost" : "secondary"}
-                        disabled={setItem.reps > 0}
-                        style={styles.completeButton}
-                      />
-                      {setItem.reps > 0 ? (
-                        <Animated.View
+
+                      <View style={styles.setActionRow}>
+                        <View
                           style={[
-                            styles.checkWrap,
-                            isRecentlyCompleted && {
-                              opacity: checkScale,
-                              transform: [{ scale: checkScale }]
-                            }
+                            styles.inputPill,
+                            focusedField === `${key}-weight` && styles.inputPillFocused
                           ]}
                         >
-                          <Ionicons color={colors.success} name="checkmark" size={16} />
-                        </Animated.View>
-                      ) : null}
+                          <AppText variant="caption" color={colors.textMuted}>
+                            Weight
+                          </AppText>
+                          <TextInput
+                            ref={(input) => {
+                              weightRefs.current[key] = input;
+                            }}
+                            style={styles.setInput}
+                            keyboardType="decimal-pad"
+                            value={inputs[key]?.weight ?? ""}
+                            onChangeText={(value) => handleInputChange(key, "weight", value)}
+                            placeholder="kg"
+                            placeholderTextColor={colors.textFaint}
+                            onFocus={() => setFocusedField(`${key}-weight`)}
+                            onBlur={() => setFocusedField((current) => (current === `${key}-weight` ? null : current))}
+                          />
+                        </View>
+
+                        <View
+                          style={[
+                            styles.inputPill,
+                            focusedField === `${key}-reps` && styles.inputPillFocused
+                          ]}
+                        >
+                          <AppText variant="caption" color={colors.textMuted}>
+                            Reps
+                          </AppText>
+                          <TextInput
+                            ref={(input) => {
+                              repsRefs.current[key] = input;
+                            }}
+                            style={styles.setInput}
+                            keyboardType="number-pad"
+                            value={inputs[key]?.reps ?? ""}
+                            onChangeText={(value) => handleInputChange(key, "reps", value)}
+                            placeholder="reps"
+                            placeholderTextColor={colors.textFaint}
+                            onFocus={() => setFocusedField(`${key}-reps`)}
+                            onBlur={() => setFocusedField((current) => (current === `${key}-reps` ? null : current))}
+                          />
+                        </View>
+
+                        <Pressable
+                          disabled={isCompleted}
+                          onPress={() => handleCompleteSet(exerciseIndex, setItem.setNumber)}
+                          style={styles.completePressable}
+                        >
+                          <Animated.View
+                            style={[
+                              styles.completeButton,
+                              isCompleted && styles.completeButtonDone,
+                              isRecentlyCompleted && {
+                                transform: [{ scale: checkScale }],
+                                opacity: checkScale.interpolate({
+                                  inputRange: [0, 1],
+                                  outputRange: [0.55, 1]
+                                })
+                              }
+                            ]}
+                          >
+                            {isCompleted ? (
+                              <Ionicons color={colors.success} name="checkmark" size={18} />
+                            ) : (
+                              <LinearGradient
+                                colors={[colors.accent, colors.accentStrong]}
+                                start={{ x: 0, y: 0 }}
+                                end={{ x: 1, y: 1 }}
+                                style={styles.completeGradient}
+                              >
+                                <Ionicons color={colors.background} name="checkmark" size={18} />
+                              </LinearGradient>
+                            )}
+                          </Animated.View>
+                        </Pressable>
+                      </View>
                     </View>
                   );
                 })}
@@ -436,7 +549,11 @@ export default function WorkoutScreen() {
       <RestTimerModal
         visible={restVisible}
         seconds={restSeconds}
-        onSkip={() => setRestVisible(false)}
+        nextExerciseLabel={upcomingExerciseLabel}
+        onSkip={() => {
+          setRestVisible(false);
+          setUpcomingExerciseLabel(null);
+        }}
         onAddTime={() => setRestSeconds((current) => current + 10)}
       />
       <VideoDemoModal
@@ -452,119 +569,191 @@ export default function WorkoutScreen() {
 const styles = StyleSheet.create({
   flexContent: {
     flex: 1,
-    paddingHorizontal: spacing.lg,
+    paddingHorizontal: spacing.md,
     paddingBottom: 0,
     gap: spacing.md
   },
-  topBlock: {
-    gap: spacing.md
+  topGlow: {
+    position: "absolute",
+    top: 0,
+    left: 0,
+    right: 0,
+    height: 220
   },
-  header: {
-    gap: spacing.md
-  },
-  headerRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-    gap: spacing.md
-  },
-  headerText: {
-    flex: 1,
-    gap: spacing.md
+  discoveryHeader: {
+    gap: spacing.sm
   },
   planPreview: {
-    gap: spacing.lg
+    borderRadius: radii.xl,
+    padding: spacing.md,
+    gap: spacing.md,
+    borderWidth: 1,
+    borderColor: colors.border
   },
   planList: {
     gap: spacing.md
   },
   optionCard: {
-    gap: spacing.md
+    gap: spacing.sm
+  },
+  topPanel: {
+    gap: spacing.md,
+    paddingTop: spacing.md
+  },
+  headerRow: {
+    flexDirection: "row",
+    alignItems: "flex-start",
+    justifyContent: "space-between",
+    gap: spacing.sm
+  },
+  headerText: {
+    flex: 1,
+    gap: spacing.sm
+  },
+  progressMeta: {
+    gap: spacing.sm
+  },
+  progressPill: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: spacing.sm,
+    alignSelf: "flex-start",
+    paddingHorizontal: spacing.sm,
+    paddingVertical: 10,
+    borderRadius: radii.pill,
+    backgroundColor: colors.accentSoft
   },
   rowBetween: {
     flexDirection: "row",
     justifyContent: "space-between",
     alignItems: "center",
-    gap: spacing.md
+    gap: spacing.sm
   },
   optionMeta: {
     flex: 1,
-    gap: spacing.md
+    gap: spacing.sm
   },
   scroll: {
     flex: 1
   },
   scrollContent: {
     gap: spacing.md,
-    paddingBottom: 120
+    paddingBottom: 128
   },
   exerciseCard: {
-    gap: spacing.lg,
-    opacity: 0.86
+    gap: spacing.md,
+    opacity: 0.92
   },
   exerciseCardActive: {
     borderColor: colors.accent,
+    ...shadows.glow,
     opacity: 1
   },
   exerciseCardComplete: {
-    opacity: 0.6
+    opacity: 0.64
   },
   exerciseTitleWrap: {
     flex: 1,
-    gap: spacing.md
+    gap: spacing.sm
   },
   setList: {
-    gap: spacing.md
+    gap: spacing.sm
   },
   setRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: spacing.md,
+    gap: spacing.sm,
     backgroundColor: colors.cardAlt,
     borderRadius: radii.md,
-    padding: spacing.md,
-    borderWidth: 1,
-    borderColor: colors.border
+    padding: spacing.sm
   },
   activeSetRow: {
+    backgroundColor: colors.cardMuted,
+    borderWidth: 1,
     borderColor: colors.accent,
-    shadowColor: colors.accent,
-    shadowOffset: { width: 0, height: 0 },
-    shadowOpacity: 0.12,
-    shadowRadius: 14,
-    elevation: 8
+    ...shadows.glow
   },
-  setTag: {
-    minWidth: 62
+  completedSetRow: {
+    opacity: 0.78
+  },
+  setHeader: {
+    flexDirection: "row",
+    justifyContent: "space-between",
+    alignItems: "center",
+    gap: spacing.sm
+  },
+  setBadge: {
+    gap: 4
+  },
+  activeBadge: {
+    paddingHorizontal: spacing.sm,
+    paddingVertical: 8,
+    borderRadius: radii.pill,
+    backgroundColor: colors.accentSoft
+  },
+  completedBadge: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 6,
+    paddingHorizontal: spacing.sm,
+    paddingVertical: 8,
+    borderRadius: radii.pill,
+    backgroundColor: colors.successSoft
+  },
+  setActionRow: {
+    flexDirection: "row",
+    alignItems: "stretch",
+    gap: spacing.sm
+  },
+  inputPill: {
+    flex: 1,
+    minHeight: 72,
+    borderRadius: radii.md,
+    paddingHorizontal: spacing.sm,
+    paddingVertical: 10,
+    justifyContent: "space-between",
+    backgroundColor: colors.background
+  },
+  inputPillFocused: {
+    borderWidth: 1,
+    borderColor: colors.accent,
+    ...shadows.glow
   },
   setInput: {
     flex: 1,
-    minHeight: 56,
-    borderRadius: radii.md,
-    backgroundColor: colors.background,
     color: colors.text,
-    paddingHorizontal: spacing.md,
-    borderWidth: 1,
-    borderColor: colors.border,
-    fontFamily: "Manrope_500Medium"
+    paddingVertical: 0,
+    fontFamily: "Manrope_700Bold",
+    fontSize: 18
+  },
+  completePressable: {
+    width: 68
   },
   completeButton: {
-    width: 112
-  },
-  checkWrap: {
-    width: 28,
-    height: 28,
-    borderRadius: 14,
+    flex: 1,
+    minHeight: 72,
+    borderRadius: radii.md,
+    overflow: "hidden",
+    backgroundColor: colors.accentSoft,
     alignItems: "center",
-    justifyContent: "center",
-    backgroundColor: "rgba(104, 240, 143, 0.18)"
+    justifyContent: "center"
+  },
+  completeGradient: {
+    flex: 1,
+    width: "100%",
+    alignItems: "center",
+    justifyContent: "center"
+  },
+  completeButtonDone: {
+    backgroundColor: colors.successSoft,
+    borderWidth: 1,
+    borderColor: "rgba(104, 240, 143, 0.24)"
   },
   bottomBar: {
     position: "absolute",
-    left: spacing.lg,
-    right: spacing.lg,
-    bottom: spacing.lg,
-    paddingTop: spacing.md,
+    left: spacing.md,
+    right: spacing.md,
+    bottom: spacing.md,
+    paddingTop: spacing.sm,
     backgroundColor: "transparent"
   }
 });
+

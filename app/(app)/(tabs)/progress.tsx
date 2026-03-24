@@ -9,9 +9,9 @@ import { EmptyState } from "@/components/ui/EmptyState";
 import { Screen } from "@/components/ui/Screen";
 import { StatChip } from "@/components/ui/StatChip";
 import { useApp } from "@/hooks/useApp";
-import { colors, spacing } from "@/theme";
+import { colors, radii, spacing } from "@/theme";
 import { formatLongDate } from "@/utils/date";
-import { buildProgressStats, buildWeightProgression } from "@/utils/progress";
+import { buildProgressStats, buildWeightProgression, calculateStreak } from "@/utils/progress";
 
 export default function ProgressScreen() {
   const { workoutHistory } = useApp();
@@ -30,6 +30,7 @@ export default function ProgressScreen() {
   }
 
   const stats = buildProgressStats(workoutHistory);
+  const streak = calculateStreak(workoutHistory);
   const highlightedExercise = workoutHistory[0]?.exercises[0]?.exerciseName;
   const chartData = buildWeightProgression(workoutHistory, highlightedExercise);
 
@@ -44,10 +45,10 @@ export default function ProgressScreen() {
         </AppText>
       </View>
 
-      <View style={styles.statsRow}>
+      <View style={styles.statsGrid}>
         <StatChip
-          label="Total Workouts"
-          value={String(stats.totalWorkouts)}
+          label="Current Streak"
+          value={String(streak)}
           tone="warning"
           icon={<Ionicons color={colors.warning} name="flame" size={20} />}
         />
@@ -58,12 +59,25 @@ export default function ProgressScreen() {
           icon={<Ionicons color={colors.success} name="trophy" size={20} />}
         />
       </View>
-      <StatChip
-        label="Total Volume"
-        value={`${stats.totalVolume.toFixed(0)} kg`}
-        tone="accent"
-        icon={<Ionicons color={colors.accent} name="barbell" size={20} />}
-      />
+
+      <Card style={styles.volumeCard}>
+        <View style={styles.volumeHeader}>
+          <View style={styles.volumeIconWrap}>
+            <Ionicons color={colors.accent} name="trending-up" size={20} />
+          </View>
+          <View style={styles.volumeCopy}>
+            <AppText variant="caption" color={colors.textMuted}>
+              Total Volume
+            </AppText>
+            <AppText variant="display" weight="bold">
+              {stats.totalVolume.toFixed(0)} kg
+            </AppText>
+          </View>
+        </View>
+        <AppText color={colors.textMuted}>
+          Every logged set compounds here. Keep stacking quality sessions.
+        </AppText>
+      </Card>
 
       <ProgressChart data={chartData} />
 
@@ -74,11 +88,13 @@ export default function ProgressScreen() {
         {workoutHistory.map((workout) => (
           <Card key={workout.id} style={styles.historyCard}>
             <View style={styles.historyMeta}>
-              <AppText weight="bold">{workout.planType} Day</AppText>
+              <AppText variant="section" weight="bold">
+                {workout.planType} Day
+              </AppText>
               <AppText color={colors.textMuted}>{formatLongDate(workout.date)}</AppText>
             </View>
             <View style={styles.historyPill}>
-              <Ionicons color={colors.accent} name="trending-up" size={16} />
+              <Ionicons color={colors.accent} name="barbell-outline" size={16} />
               <AppText weight="bold" color={colors.accent}>
                 {workout.totalVolume.toFixed(0)} kg
               </AppText>
@@ -92,31 +108,52 @@ export default function ProgressScreen() {
 
 const styles = StyleSheet.create({
   header: {
-    gap: spacing.md
+    gap: spacing.sm
   },
-  statsRow: {
+  statsGrid: {
     flexDirection: "row",
-    gap: spacing.md
+    gap: spacing.sm
+  },
+  volumeCard: {
+    gap: spacing.sm
+  },
+  volumeHeader: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: spacing.sm
+  },
+  volumeIconWrap: {
+    width: 48,
+    height: 48,
+    borderRadius: 24,
+    alignItems: "center",
+    justifyContent: "center",
+    backgroundColor: colors.accentSoft
+  },
+  volumeCopy: {
+    flex: 1,
+    gap: 4
   },
   historySection: {
-    gap: spacing.lg
+    gap: spacing.md
   },
   historyCard: {
     flexDirection: "row",
     alignItems: "center",
-    justifyContent: "space-between"
+    justifyContent: "space-between",
+    gap: spacing.sm
   },
   historyMeta: {
     flex: 1,
-    gap: spacing.md
+    gap: spacing.xs
   },
   historyPill: {
     flexDirection: "row",
     alignItems: "center",
-    gap: spacing.md,
-    paddingHorizontal: spacing.md,
-    paddingVertical: spacing.md,
-    borderRadius: 999,
-    backgroundColor: colors.cardAlt
+    gap: 8,
+    paddingHorizontal: spacing.sm,
+    paddingVertical: 10,
+    borderRadius: radii.pill,
+    backgroundColor: colors.accentSoft
   }
 });
