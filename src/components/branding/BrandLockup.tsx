@@ -49,7 +49,7 @@ const styles = StyleSheet.create({
     width: 92,
     height: 92,
     borderRadius: radii.xl,
-    backgroundColor: colors.card,
+    backgroundColor: colors.surfaceTop,
     alignItems: "center",
     justifyContent: "center",
     borderWidth: 1,
@@ -78,3 +78,4 @@ const styles = StyleSheet.create({
     textAlign: "center"
   }
 });
+

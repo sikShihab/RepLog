@@ -26,6 +26,7 @@ export const SkeletonBlock = ({ height, style }: SkeletonBlockProps) => {
 const styles = StyleSheet.create({
   block: {
     borderRadius: radii.md,
-    backgroundColor: colors.cardAlt
+    backgroundColor: colors.surfaceRaisedTop
   }
 });
+

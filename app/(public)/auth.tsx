@@ -154,7 +154,7 @@ const styles = StyleSheet.create({
   },
   switcher: {
     flexDirection: "row",
-    backgroundColor: colors.cardAlt,
+    backgroundColor: colors.surfaceRaisedTop,
     borderRadius: radii.md,
     padding: 4,
     borderWidth: 1,
@@ -180,3 +180,4 @@ const styles = StyleSheet.create({
     gap: spacing.md
   }
 });
+

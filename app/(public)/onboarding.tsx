@@ -12,7 +12,7 @@ import { Screen } from "@/components/ui/Screen";
 import { goalLabels, levelLabels } from "@/constants/copy";
 import { useApp } from "@/hooks/useApp";
 import { ExperienceLevel, FitnessGoal } from "@/types";
-import { colors, radii, spacing } from "@/theme";
+import { colors, gradients, radii, spacing } from "@/theme";
 
 const goals: Array<{
   value: FitnessGoal;
@@ -74,7 +74,7 @@ export default function OnboardingScreen() {
   return (
     <Screen>
       <LinearGradient
-        colors={["rgba(53, 214, 255, 0.14)", "rgba(20, 146, 255, 0.03)"]}
+        colors={gradients.accentHalo}
         start={{ x: 0, y: 0 }}
         end={{ x: 1, y: 1 }}
         style={styles.hero}
@@ -97,11 +97,11 @@ export default function OnboardingScreen() {
         </AppText>
         {goals.map((item) => (
           <TouchableOpacity key={item.value} onPress={() => setGoal(item.value)}>
-            <Card style={[styles.choice, goal === item.value && styles.choiceActive]}>
+            <Card style={styles.choice} tone={goal === item.value ? "accent" : "raised"} glow={goal === item.value}>
               <View style={styles.choiceHeader}>
-                <View style={styles.iconWrap}>
+                <LinearGradient colors={goal === item.value ? gradients.button : gradients.buttonSoft} style={styles.iconWrap}>
                   <Ionicons color={goal === item.value ? colors.background : colors.accent} name={item.icon} size={18} />
-                </View>
+                </LinearGradient>
                 <View style={styles.choiceCopy}>
                   <AppText variant="section" weight="bold">
                     {goalLabels[item.value]}
@@ -109,9 +109,9 @@ export default function OnboardingScreen() {
                   <AppText color={colors.textMuted}>{item.body}</AppText>
                 </View>
                 {goal === item.value ? (
-                  <View style={styles.selectedWrap}>
+                  <LinearGradient colors={gradients.button} style={styles.selectedWrap}>
                     <Ionicons color={colors.background} name="checkmark" size={16} />
-                  </View>
+                  </LinearGradient>
                 ) : null}
               </View>
             </Card>
@@ -125,11 +125,11 @@ export default function OnboardingScreen() {
         </AppText>
         {levels.map((item) => (
           <TouchableOpacity key={item.value} onPress={() => setLevel(item.value)}>
-            <Card style={[styles.choice, level === item.value && styles.choiceActive]}>
+            <Card style={styles.choice} tone={level === item.value ? "accent" : "raised"} glow={level === item.value}>
               <View style={styles.choiceHeader}>
-                <View style={styles.iconWrap}>
+                <LinearGradient colors={level === item.value ? gradients.button : gradients.buttonSoft} style={styles.iconWrap}>
                   <Ionicons color={level === item.value ? colors.background : colors.accent} name={item.icon} size={18} />
-                </View>
+                </LinearGradient>
                 <View style={styles.choiceCopy}>
                   <AppText variant="section" weight="bold">
                     {levelLabels[item.value]}
@@ -137,9 +137,9 @@ export default function OnboardingScreen() {
                   <AppText color={colors.textMuted}>{item.body}</AppText>
                 </View>
                 {level === item.value ? (
-                  <View style={styles.selectedWrap}>
+                  <LinearGradient colors={gradients.button} style={styles.selectedWrap}>
                     <Ionicons color={colors.background} name="checkmark" size={16} />
-                  </View>
+                  </LinearGradient>
                 ) : null}
               </View>
             </Card>
@@ -173,22 +173,19 @@ const styles = StyleSheet.create({
   choice: {
     gap: spacing.sm
   },
-  choiceActive: {
-    borderColor: colors.accent,
-    backgroundColor: colors.cardAlt
-  },
   choiceHeader: {
     flexDirection: "row",
     alignItems: "center",
     gap: spacing.sm
   },
   iconWrap: {
-    width: 40,
-    height: 40,
-    borderRadius: 20,
+    width: 42,
+    height: 42,
+    borderRadius: 21,
     alignItems: "center",
     justifyContent: "center",
-    backgroundColor: colors.accentSoft
+    borderWidth: 1,
+    borderColor: colors.border
   },
   choiceCopy: {
     flex: 1,
@@ -199,7 +196,6 @@ const styles = StyleSheet.create({
     height: 30,
     borderRadius: 15,
     alignItems: "center",
-    justifyContent: "center",
-    backgroundColor: colors.accent
+    justifyContent: "center"
   }
 });

@@ -115,7 +115,7 @@ const styles = StyleSheet.create({
   card: {
     width: "100%",
     borderRadius: radii.xl,
-    backgroundColor: colors.card,
+    backgroundColor: colors.surfaceTop,
     borderWidth: 1,
     borderColor: colors.border,
     padding: spacing.xxl,
@@ -133,4 +133,5 @@ const styles = StyleSheet.create({
     textAlign: "center"
   }
 });
+
 

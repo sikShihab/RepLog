@@ -25,7 +25,7 @@ import { WorkoutSuccessOverlay } from "@/components/workout/WorkoutSuccessOverla
 import { workoutPlans } from "@/constants/plans";
 import { useApp } from "@/hooks/useApp";
 import { ExerciseTemplate, WorkoutPlanType } from "@/types";
-import { colors, radii, shadows, spacing } from "@/theme";
+import { colors, gradients, radii, shadows, spacing } from "@/theme";
 import { getWorkoutOfTheDay } from "@/utils/date";
 import { getLatestInsight } from "@/utils/progress";
 
@@ -93,8 +93,8 @@ export default function WorkoutScreen() {
     }
 
     const timer = setTimeout(() => {
-      const estimatedOffset = activeWorkout.currentExerciseIndex * 336 +
-        (activeWorkout.currentSetNumber - 1) * 118;
+      const estimatedOffset = activeWorkout.currentExerciseIndex * 356 +
+        (activeWorkout.currentSetNumber - 1) * 122;
 
       scrollRef.current?.scrollTo({
         y: Math.max(0, estimatedOffset),
@@ -284,27 +284,23 @@ export default function WorkoutScreen() {
           </AppText>
         </View>
 
-        <LinearGradient
-          colors={["rgba(53, 214, 255, 0.18)", "rgba(20, 146, 255, 0.06)"]}
-          start={{ x: 0, y: 0 }}
-          end={{ x: 1, y: 1 }}
-          style={styles.planPreview}
-        >
+        <Card style={styles.planPreview} tone="accent" glow>
+          <LinearGradient colors={gradients.accentHalo} style={styles.discoveryGlow} pointerEvents="none" />
           <AppText variant="caption" weight="bold" color={colors.accent}>
             WORKOUT OF THE DAY
           </AppText>
           <AppText variant="display" weight="bold">
             {getWorkoutOfTheDay()}
           </AppText>
-          <AppText color={colors.textMuted}>Fast logging, smooth rest, and zero guesswork.</AppText>
+          <AppText color={colors.textMuted}>Fast logging, soft focus, and zero guesswork.</AppText>
           <Button label="Start Workout" onPress={() => handleChoosePlan(getWorkoutOfTheDay())} />
-        </LinearGradient>
+        </Card>
 
         <View style={styles.planList}>
           {planOptions.map((option) => {
             const optionPlan = workoutPlans.find((item) => item.type === option);
             return (
-              <Card key={option} style={styles.optionCard}>
+              <Card key={option} style={styles.optionCard} tone="raised">
                 <View style={styles.rowBetween}>
                   <View style={styles.optionMeta}>
                     <AppText variant="section" weight="bold">
@@ -341,15 +337,9 @@ export default function WorkoutScreen() {
 
   return (
     <Screen scroll={false} contentStyle={styles.flexContent}>
-      <LinearGradient
-        colors={["rgba(53, 214, 255, 0.12)", "rgba(11, 11, 15, 0)"]}
-        start={{ x: 0.5, y: 0 }}
-        end={{ x: 0.5, y: 1 }}
-        style={styles.topGlow}
-        pointerEvents="none"
-      />
+      <LinearGradient colors={gradients.accentHalo} style={styles.topGlow} pointerEvents="none" />
 
-      <Card style={styles.topPanel}>
+      <Card style={styles.topPanel} tone="accent" glow>
         <View style={styles.headerRow}>
           <View style={styles.headerText}>
             <AppText variant="display" weight="bold">
@@ -361,12 +351,12 @@ export default function WorkoutScreen() {
         </View>
 
         <View style={styles.progressMeta}>
-          <View style={styles.progressPill}>
+          <LinearGradient colors={gradients.buttonSoft} style={styles.progressPill}>
             <Ionicons color={colors.accent} name="barbell-outline" size={16} />
             <AppText variant="label" weight="bold" color={colors.accent}>
               {completedExercises} / {activeWorkout.exercises.length} exercises completed
             </AppText>
-          </View>
+          </LinearGradient>
           <AppText variant="caption" color={colors.textMuted}>
             {completedSets} of {totalSets} sets logged
           </AppText>
@@ -392,9 +382,10 @@ export default function WorkoutScreen() {
               key={exercise.exerciseId}
               style={[
                 styles.exerciseCard,
-                isCurrentExercise && styles.exerciseCardActive,
                 isExerciseComplete && styles.exerciseCardComplete
               ]}
+              tone={isCurrentExercise ? "accent" : "raised"}
+              glow={isCurrentExercise}
             >
               <View style={styles.rowBetween}>
                 <View style={styles.exerciseTitleWrap}>
@@ -418,8 +409,15 @@ export default function WorkoutScreen() {
                   const isRecentlyCompleted = recentCompletedKey === key;
 
                   return (
-                    <View
+                    <LinearGradient
                       key={key}
+                      colors={
+                        isActiveSet
+                          ? gradients.cardRaised
+                          : isCompleted
+                            ? ["rgba(17, 24, 20, 0.94)", "rgba(14, 18, 16, 0.96)"]
+                            : gradients.card
+                      }
                       style={[
                         styles.setRow,
                         isActiveSet && styles.activeSetRow,
@@ -436,27 +434,25 @@ export default function WorkoutScreen() {
                           </AppText>
                         </View>
                         {isCompleted ? (
-                          <View style={styles.completedBadge}>
+                          <LinearGradient colors={["rgba(104, 240, 143, 0.20)", "rgba(104, 240, 143, 0.08)"]} style={styles.completedBadge}>
                             <Ionicons color={colors.success} name="checkmark" size={14} />
                             <AppText variant="caption" weight="bold" color={colors.success}>
                               Logged
                             </AppText>
-                          </View>
+                          </LinearGradient>
                         ) : isActiveSet ? (
-                          <View style={styles.activeBadge}>
+                          <LinearGradient colors={gradients.buttonSoft} style={styles.activeBadge}>
                             <AppText variant="caption" weight="bold" color={colors.accent}>
                               Active
                             </AppText>
-                          </View>
+                          </LinearGradient>
                         ) : null}
                       </View>
 
                       <View style={styles.setActionRow}>
-                        <View
-                          style={[
-                            styles.inputPill,
-                            focusedField === `${key}-weight` && styles.inputPillFocused
-                          ]}
+                        <LinearGradient
+                          colors={focusedField === `${key}-weight` ? gradients.cardRaised : gradients.card}
+                          style={[styles.inputPill, focusedField === `${key}-weight` && styles.inputPillFocused]}
                         >
                           <AppText variant="caption" color={colors.textMuted}>
                             Weight
@@ -474,13 +470,11 @@ export default function WorkoutScreen() {
                             onFocus={() => setFocusedField(`${key}-weight`)}
                             onBlur={() => setFocusedField((current) => (current === `${key}-weight` ? null : current))}
                           />
-                        </View>
+                        </LinearGradient>
 
-                        <View
-                          style={[
-                            styles.inputPill,
-                            focusedField === `${key}-reps` && styles.inputPillFocused
-                          ]}
+                        <LinearGradient
+                          colors={focusedField === `${key}-reps` ? gradients.cardRaised : gradients.card}
+                          style={[styles.inputPill, focusedField === `${key}-reps` && styles.inputPillFocused]}
                         >
                           <AppText variant="caption" color={colors.textMuted}>
                             Reps
@@ -498,7 +492,7 @@ export default function WorkoutScreen() {
                             onFocus={() => setFocusedField(`${key}-reps`)}
                             onBlur={() => setFocusedField((current) => (current === `${key}-reps` ? null : current))}
                           />
-                        </View>
+                        </LinearGradient>
 
                         <Pressable
                           disabled={isCompleted}
@@ -508,7 +502,6 @@ export default function WorkoutScreen() {
                           <Animated.View
                             style={[
                               styles.completeButton,
-                              isCompleted && styles.completeButtonDone,
                               isRecentlyCompleted && {
                                 transform: [{ scale: checkScale }],
                                 opacity: checkScale.interpolate({
@@ -519,10 +512,12 @@ export default function WorkoutScreen() {
                             ]}
                           >
                             {isCompleted ? (
-                              <Ionicons color={colors.success} name="checkmark" size={18} />
+                              <LinearGradient colors={["rgba(104, 240, 143, 0.24)", "rgba(104, 240, 143, 0.08)"]} style={styles.completeDoneShell}>
+                                <Ionicons color={colors.success} name="checkmark" size={18} />
+                              </LinearGradient>
                             ) : (
                               <LinearGradient
-                                colors={[colors.accent, colors.accentStrong]}
+                                colors={gradients.button}
                                 start={{ x: 0, y: 0 }}
                                 end={{ x: 1, y: 1 }}
                                 style={styles.completeGradient}
@@ -533,7 +528,7 @@ export default function WorkoutScreen() {
                           </Animated.View>
                         </Pressable>
                       </View>
-                    </View>
+                    </LinearGradient>
                   );
                 })}
               </View>
@@ -575,20 +570,26 @@ const styles = StyleSheet.create({
   },
   topGlow: {
     position: "absolute",
-    top: 0,
-    left: 0,
-    right: 0,
-    height: 220
+    top: -160,
+    right: -60,
+    width: 360,
+    height: 360,
+    borderRadius: 180
   },
   discoveryHeader: {
     gap: spacing.sm
   },
+  discoveryGlow: {
+    position: "absolute",
+    top: -80,
+    right: -50,
+    width: 220,
+    height: 220,
+    borderRadius: 110
+  },
   planPreview: {
-    borderRadius: radii.xl,
-    padding: spacing.md,
     gap: spacing.md,
-    borderWidth: 1,
-    borderColor: colors.border
+    overflow: "hidden"
   },
   planList: {
     gap: spacing.md
@@ -598,7 +599,7 @@ const styles = StyleSheet.create({
   },
   topPanel: {
     gap: spacing.md,
-    paddingTop: spacing.md
+    overflow: "hidden"
   },
   headerRow: {
     flexDirection: "row",
@@ -621,7 +622,9 @@ const styles = StyleSheet.create({
     paddingHorizontal: spacing.sm,
     paddingVertical: 10,
     borderRadius: radii.pill,
-    backgroundColor: colors.accentSoft
+    borderWidth: 1,
+    borderColor: colors.border,
+    overflow: "hidden"
   },
   rowBetween: {
     flexDirection: "row",
@@ -638,19 +641,13 @@ const styles = StyleSheet.create({
   },
   scrollContent: {
     gap: spacing.md,
-    paddingBottom: 128
+    paddingBottom: 132
   },
   exerciseCard: {
-    gap: spacing.md,
-    opacity: 0.92
-  },
-  exerciseCardActive: {
-    borderColor: colors.accent,
-    ...shadows.glow,
-    opacity: 1
+    gap: spacing.md
   },
   exerciseCardComplete: {
-    opacity: 0.64
+    opacity: 0.76
   },
   exerciseTitleWrap: {
     flex: 1,
@@ -661,18 +658,19 @@ const styles = StyleSheet.create({
   },
   setRow: {
     gap: spacing.sm,
-    backgroundColor: colors.cardAlt,
     borderRadius: radii.md,
-    padding: spacing.sm
+    padding: spacing.sm,
+    borderWidth: 1,
+    borderColor: colors.border,
+    overflow: "hidden",
+    ...shadows.soft
   },
   activeSetRow: {
-    backgroundColor: colors.cardMuted,
-    borderWidth: 1,
     borderColor: colors.accent,
     ...shadows.glow
   },
   completedSetRow: {
-    opacity: 0.78
+    opacity: 0.9
   },
   setHeader: {
     flexDirection: "row",
@@ -687,7 +685,9 @@ const styles = StyleSheet.create({
     paddingHorizontal: spacing.sm,
     paddingVertical: 8,
     borderRadius: radii.pill,
-    backgroundColor: colors.accentSoft
+    borderWidth: 1,
+    borderColor: colors.border,
+    overflow: "hidden"
   },
   completedBadge: {
     flexDirection: "row",
@@ -696,7 +696,9 @@ const styles = StyleSheet.create({
     paddingHorizontal: spacing.sm,
     paddingVertical: 8,
     borderRadius: radii.pill,
-    backgroundColor: colors.successSoft
+    borderWidth: 1,
+    borderColor: colors.border,
+    overflow: "hidden"
   },
   setActionRow: {
     flexDirection: "row",
@@ -705,15 +707,16 @@ const styles = StyleSheet.create({
   },
   inputPill: {
     flex: 1,
-    minHeight: 72,
+    minHeight: 74,
     borderRadius: radii.md,
     paddingHorizontal: spacing.sm,
     paddingVertical: 10,
     justifyContent: "space-between",
-    backgroundColor: colors.background
+    borderWidth: 1,
+    borderColor: colors.border,
+    overflow: "hidden"
   },
   inputPillFocused: {
-    borderWidth: 1,
     borderColor: colors.accent,
     ...shadows.glow
   },
@@ -725,27 +728,28 @@ const styles = StyleSheet.create({
     fontSize: 18
   },
   completePressable: {
-    width: 68
+    width: 72
   },
   completeButton: {
     flex: 1,
-    minHeight: 72,
+    minHeight: 74,
     borderRadius: radii.md,
-    overflow: "hidden",
-    backgroundColor: colors.accentSoft,
-    alignItems: "center",
-    justifyContent: "center"
+    overflow: "hidden"
   },
   completeGradient: {
     flex: 1,
     width: "100%",
     alignItems: "center",
-    justifyContent: "center"
+    justifyContent: "center",
+    ...shadows.glow
   },
-  completeButtonDone: {
-    backgroundColor: colors.successSoft,
+  completeDoneShell: {
+    flex: 1,
+    width: "100%",
+    alignItems: "center",
+    justifyContent: "center",
     borderWidth: 1,
-    borderColor: "rgba(104, 240, 143, 0.24)"
+    borderColor: colors.border
   },
   bottomBar: {
     position: "absolute",
@@ -756,4 +760,3 @@ const styles = StyleSheet.create({
     backgroundColor: "transparent"
   }
 });
-
