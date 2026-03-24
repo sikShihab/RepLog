@@ -1,9 +1,9 @@
 import { router } from "expo-router";
 import { useRef } from "react";
 import { StyleSheet, View } from "react-native";
+import { LinearGradient } from "expo-linear-gradient";
 
 import { AppText } from "@/components/ui/AppText";
-import { Card } from "@/components/ui/Card";
 import { SkeletonBlock } from "@/components/ui/SkeletonBlock";
 import { Screen } from "@/components/ui/Screen";
 import { WorkoutHeroCard } from "@/components/workout/WorkoutHeroCard";
@@ -13,7 +13,7 @@ import { workoutPlans } from "@/constants/plans";
 import { useApp } from "@/hooks/useApp";
 import { colors, spacing } from "@/theme";
 import { getGreeting, getWorkoutOfTheDay } from "@/utils/date";
-import { calculateStreak, getLatestInsight } from "@/utils/progress";
+import { calculateStreak } from "@/utils/progress";
 
 export default function HomeScreen() {
   const { profile, workoutHistory, activeWorkout, startWorkout } = useApp();
@@ -23,15 +23,14 @@ export default function HomeScreen() {
 
   const todayPlanType = activeWorkout?.planType ?? getWorkoutOfTheDay();
   const todayPlan = workoutPlans.find((item) => item.type === todayPlanType) ?? workoutPlans[0];
-  const insight = getLatestInsight(workoutHistory);
   const streak = calculateStreak(workoutHistory);
 
   if (!profile) {
     return (
       <Screen>
+        <SkeletonBlock height={120} />
         <SkeletonBlock height={180} />
-        <SkeletonBlock height={220} />
-        <SkeletonBlock height={140} />
+        <SkeletonBlock height={240} />
       </Screen>
     );
   }
@@ -46,6 +45,14 @@ export default function HomeScreen() {
 
   return (
     <Screen>
+      <LinearGradient
+        colors={["rgba(255,255,255,0.03)", "rgba(11,11,15,0)"]}
+        start={{ x: 0.5, y: 0 }}
+        end={{ x: 0.5, y: 1 }}
+        style={styles.backgroundGlow}
+        pointerEvents="none"
+      />
+
       <View style={styles.header}>
         <AppText variant="display" weight="bold">
           {getGreeting()}, {profile.name.split(" ")[0]}
@@ -53,10 +60,7 @@ export default function HomeScreen() {
         <AppText color={colors.textMuted}>{headline}</AppText>
       </View>
 
-      <StreakCard
-        streak={streak}
-        message="Consistency wins. Every logged day keeps your momentum alive."
-      />
+      <StreakCard streak={streak} message="Start today to build your streak" />
 
       <WorkoutHeroCard
         title={todayPlan.type}
@@ -66,30 +70,20 @@ export default function HomeScreen() {
         buttonLabel={activeWorkout ? "Resume Workout" : "Start Workout"}
         onPress={handleStart}
       />
-
-      <Card style={styles.insightCard}>
-        <View style={styles.kicker}>
-          <AppText variant="caption" weight="bold" color={colors.accent}>
-            TODAY'S COACHING
-          </AppText>
-          <AppText weight="bold" color={insight.tone === "positive" ? colors.success : colors.warning}>
-            {insight.title}
-          </AppText>
-        </View>
-        <AppText color={colors.textMuted}>{insight.body}</AppText>
-      </Card>
     </Screen>
   );
 }
 
 const styles = StyleSheet.create({
+  backgroundGlow: {
+    position: "absolute",
+    top: 0,
+    left: 0,
+    right: 0,
+    height: 220
+  },
   header: {
-    gap: spacing.md
-  },
-  insightCard: {
-    gap: spacing.md
-  },
-  kicker: {
-    gap: spacing.md
+    gap: spacing.md,
+    paddingTop: spacing.md
   }
 });

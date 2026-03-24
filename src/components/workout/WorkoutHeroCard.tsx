@@ -26,19 +26,23 @@ export const WorkoutHeroCard = ({
 }: WorkoutHeroCardProps) => (
   <Card style={styles.card}>
     <View style={styles.header}>
-      <View>
-        <AppText variant="title" weight="bold">
-          {title} Day
-        </AppText>
-        <AppText color={colors.textMuted}>{subtitle}</AppText>
-      </View>
-      <View style={styles.pill}>
-        <Ionicons color={colors.accent} name="barbell" size={18} />
+      <AppText variant="caption" weight="bold" color={colors.accent}>
+        TODAY'S WORKOUT
+      </AppText>
+      <View style={styles.iconWrap}>
+        <Ionicons color={colors.accent} name="barbell-outline" size={18} />
       </View>
     </View>
 
-    <View style={styles.stats}>
-      <View style={styles.statBlock}>
+    <View style={styles.titleBlock}>
+      <AppText variant="display" weight="bold">
+        {title} Day
+      </AppText>
+      <AppText color={colors.textMuted}>{subtitle}</AppText>
+    </View>
+
+    <View style={styles.metaRow}>
+      <View style={styles.metaItem}>
         <AppText variant="caption" color={colors.textMuted}>
           Duration
         </AppText>
@@ -46,7 +50,7 @@ export const WorkoutHeroCard = ({
           {duration} min
         </AppText>
       </View>
-      <View style={styles.statBlock}>
+      <View style={styles.metaItem}>
         <AppText variant="caption" color={colors.textMuted}>
           Exercises
         </AppText>
@@ -56,7 +60,9 @@ export const WorkoutHeroCard = ({
       </View>
     </View>
 
-    <Button label={buttonLabel} onPress={onPress} />
+    <View style={styles.buttonGlow}>
+      <Button label={buttonLabel} onPress={onPress} />
+    </View>
   </Card>
 );
 
@@ -69,25 +75,35 @@ const styles = StyleSheet.create({
     justifyContent: "space-between",
     alignItems: "center"
   },
-  pill: {
-    width: 44,
-    height: 44,
-    borderRadius: 22,
-    backgroundColor: colors.accentSoft,
+  iconWrap: {
+    width: 40,
+    height: 40,
+    borderRadius: 20,
     alignItems: "center",
-    justifyContent: "center"
+    justifyContent: "center",
+    backgroundColor: colors.accentSoft
   },
-  stats: {
+  titleBlock: {
+    gap: spacing.md
+  },
+  metaRow: {
     flexDirection: "row",
     gap: spacing.md
   },
-  statBlock: {
+  metaItem: {
     flex: 1,
-    gap: spacing.xs,
+    gap: spacing.md,
     padding: spacing.md,
-    borderRadius: 16,
+    borderRadius: 18,
     backgroundColor: colors.cardAlt,
     borderWidth: 1,
     borderColor: colors.border
+  },
+  buttonGlow: {
+    shadowColor: colors.accent,
+    shadowOffset: { width: 0, height: 0 },
+    shadowOpacity: 0.18,
+    shadowRadius: 16,
+    elevation: 8
   }
 });

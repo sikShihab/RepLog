@@ -1,8 +1,8 @@
 export const colors = {
-  background: "#08090D",
-  card: "#171A22",
-  cardAlt: "#202430",
-  border: "#2B3140",
+  background: "#0B0B0F",
+  card: "#161922",
+  cardAlt: "#1D212B",
+  border: "#2A2F3A",
   accent: "#35D6FF",
   accentSoft: "rgba(53, 214, 255, 0.18)",
   accentStrong: "#14B8D4",
