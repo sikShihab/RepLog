@@ -1,7 +1,10 @@
+import { Ionicons } from "@expo/vector-icons";
 import { router } from "expo-router";
 import { useState } from "react";
 import { StyleSheet, TouchableOpacity, View } from "react-native";
+import { LinearGradient } from "expo-linear-gradient";
 
+import { BrandLockup } from "@/components/branding/BrandLockup";
 import { AppText } from "@/components/ui/AppText";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
@@ -9,10 +12,51 @@ import { Screen } from "@/components/ui/Screen";
 import { goalLabels, levelLabels } from "@/constants/copy";
 import { useApp } from "@/hooks/useApp";
 import { ExperienceLevel, FitnessGoal } from "@/types";
-import { colors, spacing } from "@/theme";
+import { colors, radii, spacing } from "@/theme";
 
-const goals: FitnessGoal[] = ["muscle_gain", "fat_loss", "strength"];
-const levels: ExperienceLevel[] = ["beginner", "intermediate", "advanced"];
+const goals: Array<{
+  value: FitnessGoal;
+  body: string;
+  icon: keyof typeof Ionicons.glyphMap;
+}> = [
+  {
+    value: "muscle_gain",
+    body: "Structured volume, solid recovery, and progressive overload.",
+    icon: "barbell-outline"
+  },
+  {
+    value: "fat_loss",
+    body: "High-consistency training with clear effort targets.",
+    icon: "flame-outline"
+  },
+  {
+    value: "strength",
+    body: "Heavy compounds, strong form, and measurable progression.",
+    icon: "flash-outline"
+  }
+];
+
+const levels: Array<{
+  value: ExperienceLevel;
+  body: string;
+  icon: keyof typeof Ionicons.glyphMap;
+}> = [
+  {
+    value: "beginner",
+    body: "Extra guidance, confident pacing, and form-first nudges.",
+    icon: "leaf-outline"
+  },
+  {
+    value: "intermediate",
+    body: "Balanced progression with enough challenge to keep momentum.",
+    icon: "trending-up-outline"
+  },
+  {
+    value: "advanced",
+    body: "Sharper progression prompts for lifters who know their numbers.",
+    icon: "trophy-outline"
+  }
+];
 
 export default function OnboardingScreen() {
   const { finishOnboarding } = useApp();
@@ -29,30 +73,47 @@ export default function OnboardingScreen() {
 
   return (
     <Screen>
-      <View style={styles.header}>
-        <AppText variant="display" weight="bold">
-          Quick setup
-        </AppText>
-        <AppText color={colors.textMuted}>
-          Tell SetLog what you're training for and how experienced you are. We'll shape the tone and progression around it.
-        </AppText>
-      </View>
+      <LinearGradient
+        colors={["rgba(53, 214, 255, 0.14)", "rgba(20, 146, 255, 0.03)"]}
+        start={{ x: 0, y: 0 }}
+        end={{ x: 1, y: 1 }}
+        style={styles.hero}
+      >
+        <BrandLockup
+          compact
+          subtitle="Quick setup"
+          caption="Tell SetLog what you're training for and how experienced you are. We'll shape the flow around it."
+        />
+        <View style={styles.stepPill}>
+          <AppText variant="caption" weight="bold" color={colors.accent}>
+            2 STEP SETUP
+          </AppText>
+        </View>
+      </LinearGradient>
 
       <View style={styles.group}>
         <AppText variant="title" weight="bold">
           1. Select your goal
         </AppText>
         {goals.map((item) => (
-          <TouchableOpacity key={item} onPress={() => setGoal(item)}>
-            <Card style={[styles.choice, goal === item && styles.choiceActive]}>
-              <AppText weight="bold">{goalLabels[item]}</AppText>
-              <AppText color={colors.textMuted}>
-                {item === "muscle_gain"
-                  ? "Structured volume, solid recovery, and progressive overload."
-                  : item === "fat_loss"
-                    ? "High-consistency training with clear effort targets."
-                    : "Heavy compounds, strong form, and measurable progression."}
-              </AppText>
+          <TouchableOpacity key={item.value} onPress={() => setGoal(item.value)}>
+            <Card style={[styles.choice, goal === item.value && styles.choiceActive]}>
+              <View style={styles.choiceHeader}>
+                <View style={styles.iconWrap}>
+                  <Ionicons color={goal === item.value ? colors.background : colors.accent} name={item.icon} size={18} />
+                </View>
+                <View style={styles.choiceCopy}>
+                  <AppText variant="section" weight="bold">
+                    {goalLabels[item.value]}
+                  </AppText>
+                  <AppText color={colors.textMuted}>{item.body}</AppText>
+                </View>
+                {goal === item.value ? (
+                  <View style={styles.selectedWrap}>
+                    <Ionicons color={colors.background} name="checkmark" size={16} />
+                  </View>
+                ) : null}
+              </View>
             </Card>
           </TouchableOpacity>
         ))}
@@ -63,16 +124,24 @@ export default function OnboardingScreen() {
           2. Select experience level
         </AppText>
         {levels.map((item) => (
-          <TouchableOpacity key={item} onPress={() => setLevel(item)}>
-            <Card style={[styles.choice, level === item && styles.choiceActive]}>
-              <AppText weight="bold">{levelLabels[item]}</AppText>
-              <AppText color={colors.textMuted}>
-                {item === "beginner"
-                  ? "Extra guidance, confident pacing, and form-first nudges."
-                  : item === "intermediate"
-                    ? "Balanced progression with enough challenge to keep momentum."
-                    : "Sharper progression prompts for lifters who know their numbers."}
-              </AppText>
+          <TouchableOpacity key={item.value} onPress={() => setLevel(item.value)}>
+            <Card style={[styles.choice, level === item.value && styles.choiceActive]}>
+              <View style={styles.choiceHeader}>
+                <View style={styles.iconWrap}>
+                  <Ionicons color={level === item.value ? colors.background : colors.accent} name={item.icon} size={18} />
+                </View>
+                <View style={styles.choiceCopy}>
+                  <AppText variant="section" weight="bold">
+                    {levelLabels[item.value]}
+                  </AppText>
+                  <AppText color={colors.textMuted}>{item.body}</AppText>
+                </View>
+                {level === item.value ? (
+                  <View style={styles.selectedWrap}>
+                    <Ionicons color={colors.background} name="checkmark" size={16} />
+                  </View>
+                ) : null}
+              </View>
             </Card>
           </TouchableOpacity>
         ))}
@@ -84,17 +153,53 @@ export default function OnboardingScreen() {
 }
 
 const styles = StyleSheet.create({
-  header: {
-    gap: spacing.xs
+  hero: {
+    borderRadius: radii.xl,
+    padding: spacing.md,
+    gap: spacing.md,
+    borderWidth: 1,
+    borderColor: colors.border
+  },
+  stepPill: {
+    alignSelf: "flex-start",
+    paddingHorizontal: spacing.sm,
+    paddingVertical: 10,
+    borderRadius: radii.pill,
+    backgroundColor: colors.accentSoft
   },
   group: {
-    gap: spacing.md
+    gap: spacing.sm
   },
   choice: {
-    gap: spacing.xs
+    gap: spacing.sm
   },
   choiceActive: {
     borderColor: colors.accent,
     backgroundColor: colors.cardAlt
+  },
+  choiceHeader: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: spacing.sm
+  },
+  iconWrap: {
+    width: 40,
+    height: 40,
+    borderRadius: 20,
+    alignItems: "center",
+    justifyContent: "center",
+    backgroundColor: colors.accentSoft
+  },
+  choiceCopy: {
+    flex: 1,
+    gap: 4
+  },
+  selectedWrap: {
+    width: 30,
+    height: 30,
+    borderRadius: 15,
+    alignItems: "center",
+    justifyContent: "center",
+    backgroundColor: colors.accent
   }
 });
