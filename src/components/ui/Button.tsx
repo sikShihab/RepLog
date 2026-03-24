@@ -3,7 +3,7 @@ import { Animated, Pressable, StyleProp, StyleSheet, ViewStyle } from "react-nat
 import { LinearGradient } from "expo-linear-gradient";
 
 import { AppText } from "@/components/ui/AppText";
-import { colors, radii, shadows, spacing } from "@/theme";
+import { colors, gradients, radii, shadows, spacing } from "@/theme";
 
 type Variant = "primary" | "secondary" | "ghost";
 
@@ -25,82 +25,98 @@ export const Button = ({
   disabled = false
 }: ButtonProps) => {
   const scale = useRef(new Animated.Value(1)).current;
+  const opacity = useRef(new Animated.Value(1)).current;
 
-  const animateTo = (value: number) => {
-    Animated.spring(scale, {
-      toValue: value,
-      useNativeDriver: true,
-      speed: 28,
-      bounciness: 5
-    }).start();
+  const animateTo = (nextScale: number, nextOpacity: number) => {
+    Animated.parallel([
+      Animated.spring(scale, {
+        toValue: nextScale,
+        useNativeDriver: true,
+        speed: 28,
+        bounciness: 5
+      }),
+      Animated.timing(opacity, {
+        toValue: nextOpacity,
+        duration: 140,
+        useNativeDriver: true
+      })
+    ]).start();
   };
+
+  const content = (
+    <Animated.View style={[styles.wrapper, { transform: [{ scale }], opacity }, disabled && styles.disabled]}>
+      {variant === "primary" ? (
+        <LinearGradient colors={gradients.button} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.primary}>
+          <LinearGradient colors={gradients.glassHighlight} style={styles.highlight} pointerEvents="none" />
+          {icon}
+          <AppText variant="label" weight="bold" color={colors.background}>
+            {label}
+          </AppText>
+        </LinearGradient>
+      ) : (
+        <LinearGradient
+          colors={variant === "secondary" ? gradients.cardRaised : gradients.buttonSoft}
+          start={{ x: 0, y: 0 }}
+          end={{ x: 1, y: 1 }}
+          style={[styles.secondary, variant === "ghost" && styles.ghost]}
+        >
+          {icon}
+          <AppText variant="label" weight="bold" color={variant === "ghost" ? colors.textMuted : colors.text}>
+            {label}
+          </AppText>
+        </LinearGradient>
+      )}
+    </Animated.View>
+  );
 
   return (
     <Pressable
       disabled={disabled}
       onPress={onPress}
-      onPressIn={() => animateTo(0.97)}
-      onPressOut={() => animateTo(1)}
+      onPressIn={() => animateTo(0.97, 0.92)}
+      onPressOut={() => animateTo(1, 1)}
       style={style}
     >
-      <Animated.View style={[styles.wrapper, { transform: [{ scale }] }, disabled && styles.disabled]}>
-        {variant === "primary" ? (
-          <LinearGradient
-            colors={[colors.accent, colors.accentStrong]}
-            start={{ x: 0, y: 0 }}
-            end={{ x: 1, y: 1 }}
-            style={styles.primary}
-          >
-            {icon}
-            <AppText variant="label" weight="bold" color={colors.background}>
-              {label}
-            </AppText>
-          </LinearGradient>
-        ) : (
-          <Animated.View style={[styles.secondary, variant === "ghost" && styles.ghost]}>
-            {icon}
-            <AppText
-              variant="label"
-              weight="bold"
-              color={variant === "ghost" ? colors.textMuted : colors.text}
-            >
-              {label}
-            </AppText>
-          </Animated.View>
-        )}
-      </Animated.View>
+      {content}
     </Pressable>
   );
 };
 
 const base = {
-  minHeight: 58,
+  minHeight: 60,
   borderRadius: radii.md,
   alignItems: "center" as const,
   justifyContent: "center" as const,
   flexDirection: "row" as const,
   gap: spacing.sm,
-  paddingHorizontal: spacing.md
+  paddingHorizontal: spacing.md,
+  overflow: "hidden" as const
 };
 
 const styles = StyleSheet.create({
   wrapper: {
-    borderRadius: radii.md,
-    overflow: "hidden"
+    borderRadius: radii.md
   },
   primary: {
     ...base,
+    borderWidth: 1,
+    borderColor: "rgba(255,255,255,0.12)",
     ...shadows.glow
   },
   secondary: {
     ...base,
-    backgroundColor: colors.cardAlt,
     borderWidth: 1,
     borderColor: colors.border
   },
   ghost: {
-    backgroundColor: "rgba(255, 255, 255, 0.04)",
-    borderColor: "rgba(255, 255, 255, 0.04)"
+    backgroundColor: "transparent"
+  },
+  highlight: {
+    position: "absolute",
+    top: 0,
+    left: 0,
+    right: 0,
+    height: 34
   },
   disabled: {
     opacity: 0.48

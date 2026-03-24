@@ -1,8 +1,9 @@
 import { useState } from "react";
 import { StyleSheet, TextInput, TextInputProps, View } from "react-native";
+import { LinearGradient } from "expo-linear-gradient";
 
 import { AppText } from "@/components/ui/AppText";
-import { colors, radii, shadows, spacing } from "@/theme";
+import { colors, gradients, radii, shadows, spacing } from "@/theme";
 
 interface InputProps extends TextInputProps {
   label: string;
@@ -16,19 +17,26 @@ export const Input = ({ label, style, onBlur, onFocus, ...rest }: InputProps) =>
       <AppText variant="caption" weight="medium" color={colors.textMuted}>
         {label}
       </AppText>
-      <TextInput
-        {...rest}
-        placeholderTextColor={colors.textFaint}
-        style={[styles.input, focused && styles.inputFocused, style]}
-        onFocus={(event) => {
-          setFocused(true);
-          onFocus?.(event);
-        }}
-        onBlur={(event) => {
-          setFocused(false);
-          onBlur?.(event);
-        }}
-      />
+      <LinearGradient
+        colors={focused ? gradients.cardRaised : gradients.card}
+        start={{ x: 0, y: 0 }}
+        end={{ x: 1, y: 1 }}
+        style={[styles.shell, focused && styles.shellFocused]}
+      >
+        <TextInput
+          {...rest}
+          placeholderTextColor={colors.textFaint}
+          style={[styles.input, style]}
+          onFocus={(event) => {
+            setFocused(true);
+            onFocus?.(event);
+          }}
+          onBlur={(event) => {
+            setFocused(false);
+            onBlur?.(event);
+          }}
+        />
+      </LinearGradient>
     </View>
   );
 };
@@ -37,19 +45,23 @@ const styles = StyleSheet.create({
   wrapper: {
     gap: spacing.sm
   },
-  input: {
-    minHeight: 58,
+  shell: {
+    minHeight: 60,
     borderRadius: radii.md,
     borderWidth: 1,
     borderColor: colors.border,
-    backgroundColor: colors.cardAlt,
+    justifyContent: "center",
+    overflow: "hidden"
+  },
+  shellFocused: {
+    borderColor: colors.accent,
+    ...shadows.glow
+  },
+  input: {
+    minHeight: 60,
     color: colors.text,
     paddingHorizontal: spacing.md,
-    fontFamily: "Manrope_500Medium"
-  },
-  inputFocused: {
-    borderColor: colors.accent,
-    backgroundColor: colors.cardMuted,
-    ...shadows.glow
+    fontFamily: "Manrope_500Medium",
+    backgroundColor: colors.surfaceInteractive
   }
 });

@@ -6,7 +6,7 @@ import { AppText } from "@/components/ui/AppText";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { WorkoutPlanType } from "@/types";
-import { colors, radii, shadows, spacing } from "@/theme";
+import { colors, gradients, radii, shadows, spacing } from "@/theme";
 
 interface WorkoutHeroCardProps {
   title: WorkoutPlanType;
@@ -25,22 +25,18 @@ export const WorkoutHeroCard = ({
   buttonLabel,
   onPress
 }: WorkoutHeroCardProps) => (
-  <Card style={styles.card}>
-    <LinearGradient
-      colors={["rgba(53, 214, 255, 0.16)", "rgba(20, 146, 255, 0.02)"]}
-      start={{ x: 0, y: 0 }}
-      end={{ x: 1, y: 1 }}
-      style={styles.glow}
-      pointerEvents="none"
-    />
+  <Card style={styles.card} tone="accent" glow>
+    <LinearGradient colors={gradients.accentHalo} style={styles.glow} pointerEvents="none" />
 
     <View style={styles.header}>
-      <AppText variant="caption" weight="bold" color={colors.accent}>
-        TODAY'S WORKOUT
-      </AppText>
-      <View style={styles.iconWrap}>
-        <Ionicons color={colors.accent} name="barbell-outline" size={18} />
+      <View style={styles.eyebrowWrap}>
+        <AppText variant="caption" weight="bold" color={colors.accent}>
+          TODAY'S WORKOUT
+        </AppText>
       </View>
+      <LinearGradient colors={gradients.buttonSoft} style={styles.iconWrap}>
+        <Ionicons color={colors.accent} name="barbell-outline" size={18} />
+      </LinearGradient>
     </View>
 
     <View style={styles.titleBlock}>
@@ -51,22 +47,22 @@ export const WorkoutHeroCard = ({
     </View>
 
     <View style={styles.metaRow}>
-      <View style={styles.metaItem}>
+      <LinearGradient colors={gradients.cardRaised} style={styles.metaItem}>
         <AppText variant="caption" color={colors.textMuted}>
           Duration
         </AppText>
         <AppText variant="title" weight="bold">
           {duration} min
         </AppText>
-      </View>
-      <View style={styles.metaItem}>
+      </LinearGradient>
+      <LinearGradient colors={gradients.cardRaised} style={styles.metaItem}>
         <AppText variant="caption" color={colors.textMuted}>
           Exercises
         </AppText>
         <AppText variant="title" weight="bold">
           {exercises}
         </AppText>
-      </View>
+      </LinearGradient>
     </View>
 
     <View style={styles.buttonGlow}>
@@ -82,23 +78,31 @@ const styles = StyleSheet.create({
   },
   glow: {
     position: "absolute",
-    top: 0,
-    right: 0,
-    left: 0,
-    height: 180
+    top: -60,
+    right: -40,
+    width: 220,
+    height: 220,
+    borderRadius: 110
   },
   header: {
     flexDirection: "row",
     justifyContent: "space-between",
     alignItems: "center"
   },
+  eyebrowWrap: {
+    paddingHorizontal: spacing.sm,
+    paddingVertical: 10,
+    borderRadius: radii.pill,
+    backgroundColor: "rgba(255,255,255,0.04)"
+  },
   iconWrap: {
-    width: 42,
-    height: 42,
-    borderRadius: 21,
+    width: 44,
+    height: 44,
+    borderRadius: 22,
     alignItems: "center",
     justifyContent: "center",
-    backgroundColor: colors.accentSoft
+    borderWidth: 1,
+    borderColor: colors.border
   },
   titleBlock: {
     gap: spacing.sm
@@ -112,10 +116,12 @@ const styles = StyleSheet.create({
     gap: spacing.sm,
     padding: spacing.sm,
     borderRadius: radii.md,
-    backgroundColor: "rgba(255, 255, 255, 0.04)"
+    borderWidth: 1,
+    borderColor: colors.border,
+    overflow: "hidden"
   },
   buttonGlow: {
-    ...shadows.glow,
-    borderRadius: radii.md
+    borderRadius: radii.md,
+    ...shadows.glow
   }
 });

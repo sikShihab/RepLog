@@ -5,7 +5,7 @@ import { LinearGradient } from "expo-linear-gradient";
 
 import { AppText } from "@/components/ui/AppText";
 import { Button } from "@/components/ui/Button";
-import { colors, radii, spacing } from "@/theme";
+import { colors, gradients, radii, spacing } from "@/theme";
 
 interface RestTimerModalProps {
   visible: boolean;
@@ -69,16 +69,12 @@ export const RestTimerModal = ({
   return (
     <Modal animationType="fade" transparent visible={visible} statusBarTranslucent>
       <View style={styles.overlay}>
-        <LinearGradient
-          colors={["rgba(17, 19, 27, 0.98)", "rgba(11, 11, 15, 0.98)"]}
-          start={{ x: 0.5, y: 0 }}
-          end={{ x: 0.5, y: 1 }}
-          style={styles.card}
-        >
+        <LinearGradient colors={gradients.background} style={styles.card}>
+          <LinearGradient colors={gradients.accentHalo} style={styles.orb} pointerEvents="none" />
           <View style={styles.top}>
-            <View style={styles.iconWrap}>
+            <LinearGradient colors={gradients.buttonSoft} style={styles.iconWrap}>
               <Ionicons color={colors.accent} name="timer-outline" size={30} />
-            </View>
+            </LinearGradient>
             <AppText variant="display" weight="bold" style={styles.center}>
               Rest
             </AppText>
@@ -86,24 +82,26 @@ export const RestTimerModal = ({
               Reset, breathe, and get ready for the next clean set.
             </AppText>
             {nextExerciseLabel ? (
-              <View style={styles.nextPill}>
+              <LinearGradient colors={gradients.cardRaised} style={styles.nextPill}>
                 <AppText variant="caption" weight="bold" color={colors.accent}>
                   NEXT UP
                 </AppText>
                 <AppText weight="bold">{nextExerciseLabel}</AppText>
-              </View>
+              </LinearGradient>
             ) : null}
           </View>
 
           <View style={styles.countdownZone}>
             <Animated.View style={[styles.glow, { transform: [{ scale: glow }] }]} />
             <Animated.View style={[styles.countdownWrap, { transform: [{ scale }] }]}> 
-              <AppText variant="display" weight="bold" style={styles.countdown}>
-                {seconds}
-              </AppText>
-              <AppText variant="label" color={colors.textMuted}>
-                seconds
-              </AppText>
+              <LinearGradient colors={gradients.cardRaised} style={styles.countdownShell}>
+                <AppText variant="display" weight="bold" style={styles.countdown}>
+                  {seconds}
+                </AppText>
+                <AppText variant="label" color={colors.textMuted}>
+                  seconds
+                </AppText>
+              </LinearGradient>
             </Animated.View>
           </View>
 
@@ -130,19 +128,29 @@ const styles = StyleSheet.create({
     paddingVertical: spacing.xxl,
     justifyContent: "space-between",
     borderWidth: 1,
-    borderColor: colors.border
+    borderColor: colors.border,
+    overflow: "hidden"
+  },
+  orb: {
+    position: "absolute",
+    top: -120,
+    left: -40,
+    width: 320,
+    height: 320,
+    borderRadius: 160
   },
   top: {
     alignItems: "center",
     gap: spacing.md
   },
   iconWrap: {
-    width: 76,
-    height: 76,
-    borderRadius: 38,
+    width: 80,
+    height: 80,
+    borderRadius: 40,
     alignItems: "center",
     justifyContent: "center",
-    backgroundColor: colors.accentSoft
+    borderWidth: 1,
+    borderColor: colors.border
   },
   nextPill: {
     alignItems: "center",
@@ -150,7 +158,9 @@ const styles = StyleSheet.create({
     paddingHorizontal: spacing.md,
     paddingVertical: spacing.sm,
     borderRadius: radii.lg,
-    backgroundColor: "rgba(255, 255, 255, 0.04)"
+    borderWidth: 1,
+    borderColor: colors.border,
+    overflow: "hidden"
   },
   countdownZone: {
     flex: 1,
@@ -165,19 +175,20 @@ const styles = StyleSheet.create({
     backgroundColor: colors.accentSoft
   },
   countdownWrap: {
-    width: 232,
-    height: 232,
-    borderRadius: 116,
+    width: 236,
+    height: 236,
+    borderRadius: 118,
+    padding: 1,
+    backgroundColor: colors.accentGlow
+  },
+  countdownShell: {
+    flex: 1,
+    borderRadius: 117,
     alignItems: "center",
     justifyContent: "center",
-    backgroundColor: "rgba(255, 255, 255, 0.03)",
     borderWidth: 1,
-    borderColor: colors.accentGlow,
-    shadowColor: colors.accent,
-    shadowOffset: { width: 0, height: 0 },
-    shadowOpacity: 0.22,
-    shadowRadius: 36,
-    elevation: 14
+    borderColor: colors.border,
+    overflow: "hidden"
   },
   countdown: {
     fontSize: 82,

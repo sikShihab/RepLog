@@ -1,7 +1,7 @@
+import { Ionicons } from "@expo/vector-icons";
 import { router } from "expo-router";
 import { useEffect, useRef } from "react";
 import { Animated, StyleSheet, View } from "react-native";
-import { Ionicons } from "@expo/vector-icons";
 import { LinearGradient } from "expo-linear-gradient";
 
 import { AppText } from "@/components/ui/AppText";
@@ -13,7 +13,7 @@ import { StreakCard } from "@/components/workout/StreakCard";
 import { motivationalLines, workoutTaglines } from "@/constants/copy";
 import { workoutPlans } from "@/constants/plans";
 import { useApp } from "@/hooks/useApp";
-import { colors, spacing } from "@/theme";
+import { colors, gradients, radii, spacing } from "@/theme";
 import { getGreeting, getWorkoutOfTheDay } from "@/utils/date";
 import { buildProgressStats, calculateStreak } from "@/utils/progress";
 
@@ -27,7 +27,7 @@ export default function HomeScreen() {
   useEffect(() => {
     Animated.timing(entry, {
       toValue: 1,
-      duration: 320,
+      duration: 340,
       useNativeDriver: true
     }).start();
   }, [entry]);
@@ -40,8 +40,8 @@ export default function HomeScreen() {
   if (!profile) {
     return (
       <Screen>
-        <SkeletonBlock height={112} />
-        <SkeletonBlock height={172} />
+        <SkeletonBlock height={128} />
+        <SkeletonBlock height={188} />
         <SkeletonBlock height={240} />
       </Screen>
     );
@@ -57,13 +57,7 @@ export default function HomeScreen() {
 
   return (
     <Screen>
-      <LinearGradient
-        colors={["rgba(53, 214, 255, 0.08)", "rgba(11,11,15,0)"]}
-        start={{ x: 0.5, y: 0 }}
-        end={{ x: 0.5, y: 1 }}
-        style={styles.backgroundGlow}
-        pointerEvents="none"
-      />
+      <LinearGradient colors={gradients.accentHalo} style={styles.heroGlow} pointerEvents="none" />
 
       <Animated.View
         style={[
@@ -74,21 +68,28 @@ export default function HomeScreen() {
               {
                 translateY: entry.interpolate({
                   inputRange: [0, 1],
-                  outputRange: [12, 0]
+                  outputRange: [14, 0]
                 })
               }
             ]
           }
         ]}
       >
-        <View style={styles.header}>
-          <AppText variant="display" weight="bold">
-            {getGreeting()}, {profile.name.split(" ")[0]}
-          </AppText>
-          <AppText color={colors.textMuted}>
-            {activeWorkout ? "Your workout is ready to resume. Pick up right where you left off." : headline}
-          </AppText>
-        </View>
+        <Card style={styles.headerShell} tone="accent">
+          <View style={styles.header}>
+            <View style={styles.headerCopy}>
+              <AppText variant="display" weight="bold">
+                {getGreeting()}, {profile.name.split(" ")[0]}
+              </AppText>
+              <AppText color={colors.textMuted}>
+                {activeWorkout ? "Your workout is ready to resume. Pick up right where you left off." : headline}
+              </AppText>
+            </View>
+            <LinearGradient colors={gradients.buttonSoft} style={styles.headerIconWrap}>
+              <Ionicons color={colors.accent} name="sparkles-outline" size={22} />
+            </LinearGradient>
+          </View>
+        </Card>
 
         <StreakCard
           streak={streak}
@@ -105,10 +106,10 @@ export default function HomeScreen() {
         />
 
         <View style={styles.statsRow}>
-          <Card style={styles.miniStat}>
-            <View style={styles.miniIcon}>
+          <Card style={styles.miniStat} tone="raised">
+            <LinearGradient colors={gradients.buttonSoft} style={styles.miniIcon}>
               <Ionicons color={colors.accent} name="barbell-outline" size={18} />
-            </View>
+            </LinearGradient>
             <AppText variant="title" weight="bold">
               {stats.totalWorkouts}
             </AppText>
@@ -116,10 +117,10 @@ export default function HomeScreen() {
               Workouts Logged
             </AppText>
           </Card>
-          <Card style={styles.miniStat}>
-            <View style={styles.miniIcon}>
+          <Card style={styles.miniStat} tone="raised">
+            <LinearGradient colors={["rgba(255,184,77,0.24)", "rgba(255,184,77,0.08)"]} style={styles.miniIcon}>
               <Ionicons color={colors.warning} name="flash-outline" size={18} />
-            </View>
+            </LinearGradient>
             <AppText variant="title" weight="bold">
               {Math.round(stats.totalVolume)}
             </AppText>
@@ -134,19 +135,37 @@ export default function HomeScreen() {
 }
 
 const styles = StyleSheet.create({
-  backgroundGlow: {
+  heroGlow: {
     position: "absolute",
-    top: 0,
-    left: 0,
-    right: 0,
-    height: 220
+    top: -140,
+    right: -80,
+    width: 360,
+    height: 360,
+    borderRadius: 180
   },
   content: {
     gap: spacing.md
   },
+  headerShell: {
+    paddingTop: spacing.md
+  },
   header: {
-    gap: spacing.sm,
-    paddingTop: spacing.sm
+    flexDirection: "row",
+    gap: spacing.md,
+    alignItems: "flex-start"
+  },
+  headerCopy: {
+    flex: 1,
+    gap: spacing.sm
+  },
+  headerIconWrap: {
+    width: 52,
+    height: 52,
+    borderRadius: 26,
+    alignItems: "center",
+    justifyContent: "center",
+    borderWidth: 1,
+    borderColor: colors.border
   },
   statsRow: {
     flexDirection: "row",
@@ -154,14 +173,16 @@ const styles = StyleSheet.create({
   },
   miniStat: {
     flex: 1,
-    gap: spacing.sm
+    gap: spacing.sm,
+    minHeight: 152
   },
   miniIcon: {
-    width: 36,
-    height: 36,
-    borderRadius: 18,
-    backgroundColor: colors.cardAlt,
+    width: 40,
+    height: 40,
+    borderRadius: 20,
     alignItems: "center",
-    justifyContent: "center"
+    justifyContent: "center",
+    borderWidth: 1,
+    borderColor: colors.border
   }
 });
