@@ -1,4 +1,4 @@
-import { Timer } from "lucide-react";
+import { Volume2, VolumeX } from "lucide-react";
 
 import { AppText } from "@/components/ui/AppText";
 import { Button } from "@/components/ui/Button";
@@ -6,147 +6,152 @@ import { Button } from "@/components/ui/Button";
 interface RestTimerModalProps {
   visible: boolean;
   seconds: number;
+  totalSeconds: number;
+  muted: boolean;
+  onToggleMute: () => void;
   nextExerciseLabel?: string | null;
   onSkip: () => void;
-  onAddTime: () => void;
+  onAdjustTime: (delta: number) => void;
 }
 
 export const RestTimerModal = ({
   visible,
   seconds,
+  totalSeconds,
+  muted,
+  onToggleMute,
   nextExerciseLabel,
   onSkip,
-  onAddTime
+  onAdjustTime
 }: RestTimerModalProps) => {
   if (!visible) {
     return null;
   }
 
+  const radius = 98;
+  const circumference = 2 * Math.PI * radius;
+  const ratio = totalSeconds > 0 ? Math.max(0, Math.min(1, seconds / totalSeconds)) : 0;
+  const dashOffset = circumference * (1 - ratio);
+
   return (
     <div className="sl-modal-overlay" role="dialog" aria-modal="true" aria-label="Rest timer">
       <div
-        className="sl-modal-inner"
+        className="sl-modal-inner sl-card sl-card--raised"
         style={{
-          borderRadius: 24,
-          padding: "32px 20px",
-          minHeight: "min(680px, 90dvh)",
-          display: "flex",
-          flexDirection: "column",
-          justifyContent: "space-between",
-          border: "1px solid var(--border)",
-          position: "relative",
-          overflow: "hidden",
-          background: "linear-gradient(180deg, var(--bg-top) 0%, var(--bg-bottom) 100%)"
+          padding: "28px 24px",
+          gap: 24,
+          alignItems: "center",
+          textAlign: "center",
+          borderColor: "rgba(216, 242, 85, 0.25)",
+          background: "linear-gradient(180deg, #171920 0%, #0E1015 100%)"
         }}
       >
         <div
-          className="halo-orb"
-          style={{ top: -120, left: -40, width: 320, height: 320 }}
-          aria-hidden="true"
-        />
-
-        <div style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 16 }}>
-          <div
+          style={{
+            width: "100%",
+            display: "flex",
+            justifyContent: "space-between",
+            alignItems: "center"
+          }}
+        >
+          <AppText
+            variant="caption"
+            weight="bold"
+            color="var(--accent)"
+            style={{ textTransform: "uppercase", letterSpacing: "0.08em" }}
+          >
+            Rest Recovery
+          </AppText>
+          <button
+            type="button"
+            onClick={onToggleMute}
+            aria-label={muted ? "Unmute timer chime" : "Mute timer chime"}
             style={{
-              width: 80,
-              height: 80,
-              borderRadius: 40,
+              width: 40,
+              height: 40,
+              borderRadius: 12,
               display: "flex",
               alignItems: "center",
               justifyContent: "center",
               border: "1px solid var(--border)",
-              background: "linear-gradient(135deg, rgba(56, 189, 248, 0.22), rgba(59, 130, 246, 0.12))"
+              color: "var(--text-muted)"
             }}
           >
-            <Timer size={30} color="var(--accent)" />
-          </div>
-          <AppText variant="display" weight="bold" style={{ textAlign: "center" }}>
-            Rest
-          </AppText>
-          <AppText color="var(--text-muted)" style={{ textAlign: "center" }}>
-            Reset, breathe, and get ready for the next clean set.
-          </AppText>
-          {nextExerciseLabel ? (
-            <div
-              style={{
-                display: "flex",
-                flexDirection: "column",
-                alignItems: "center",
-                gap: 6,
-                padding: "14px 20px",
-                borderRadius: 22,
-                border: "1px solid var(--border)",
-                background: "linear-gradient(180deg, rgba(31, 35, 49, 0.98), rgba(20, 23, 34, 0.96))"
-              }}
-            >
-              <AppText variant="caption" weight="bold" color="var(--accent)">
-                NEXT UP
-              </AppText>
-              <AppText weight="bold">{nextExerciseLabel}</AppText>
-            </div>
-          ) : null}
+            {muted ? <VolumeX size={18} /> : <Volume2 size={18} />}
+          </button>
         </div>
 
         <div
           style={{
-            flex: 1,
+            position: "relative",
+            width: 228,
+            height: 228,
             display: "flex",
             alignItems: "center",
-            justifyContent: "center",
-            position: "relative",
-            padding: "24px 0"
+            justifyContent: "center"
           }}
         >
-          <div
-            className="anim-breathe-glow"
-            style={{
-              position: "absolute",
-              width: 280,
-              height: 280,
-              borderRadius: 140,
-              backgroundColor: "var(--accent-soft)"
-            }}
+          <svg
+            width="228"
+            height="228"
+            viewBox="0 0 228 228"
+            style={{ position: "absolute", inset: 0, transform: "rotate(-90deg)" }}
             aria-hidden="true"
-          />
-          <div
-            className="anim-breathe"
-            style={{
-              width: 236,
-              height: 236,
-              borderRadius: 118,
-              padding: 1,
-              backgroundColor: "var(--accent-glow)",
-              display: "flex"
-            }}
           >
-            <div
-              style={{
-                flex: 1,
-                borderRadius: 117,
-                display: "flex",
-                flexDirection: "column",
-                alignItems: "center",
-                justifyContent: "center",
-                border: "1px solid var(--border)",
-                background: "linear-gradient(180deg, rgba(31, 35, 49, 0.98), rgba(20, 23, 34, 0.96))"
-              }}
+            <circle
+              cx="114"
+              cy="114"
+              r={radius}
+              fill="none"
+              stroke="rgba(255, 255, 255, 0.08)"
+              strokeWidth="8"
+            />
+            <circle
+              cx="114"
+              cy="114"
+              r={radius}
+              fill="none"
+              stroke="var(--accent)"
+              strokeWidth="8"
+              strokeLinecap="round"
+              strokeDasharray={circumference}
+              strokeDashoffset={dashOffset}
+              style={{ transition: "stroke-dashoffset 0.35s linear" }}
+            />
+          </svg>
+
+          <div style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 2 }}>
+            <AppText
+              weight="bold"
+              color="var(--accent)"
+              className="poster-num"
+              style={{ fontSize: 84, lineHeight: "82px" }}
             >
-              <AppText
-                weight="bold"
-                style={{ fontSize: 82, lineHeight: "88px", letterSpacing: -1 }}
-              >
-                {seconds}
-              </AppText>
-              <AppText variant="label" color="var(--text-muted)">
-                seconds
-              </AppText>
-            </div>
+              {seconds}
+            </AppText>
+            <AppText variant="caption" color="var(--text-muted)">
+              seconds remaining
+            </AppText>
           </div>
         </div>
 
-        <div style={{ display: "flex", flexDirection: "column", gap: 14 }}>
-          <Button label="+10 Seconds" onPress={onAddTime} variant="secondary" />
-          <Button label="Skip Rest" onPress={onSkip} variant="ghost" />
+        {nextExerciseLabel ? (
+          <div style={{ display: "flex", flexDirection: "column", gap: 4 }}>
+            <AppText variant="caption" color="var(--text-faint)">
+              Up next
+            </AppText>
+            <AppText variant="section" weight="bold">
+              {nextExerciseLabel}
+            </AppText>
+          </div>
+        ) : null}
+
+        <div style={{ width: "100%", display: "flex", flexDirection: "column", gap: 10 }}>
+          <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 10 }}>
+            <Button label="-10s" onPress={() => onAdjustTime(-10)} variant="ghost" />
+            <Button label="+15s" onPress={() => onAdjustTime(15)} variant="ghost" />
+          </div>
+          <Button label="Skip Rest" onPress={onSkip} variant="secondary" />
         </div>
       </div>
     </div>

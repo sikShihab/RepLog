@@ -1,78 +1,114 @@
 import { useEffect, useState } from "react";
 
 import { AppTab, TabShell } from "@/components/layout/TabShell";
+import { ErrorBoundary } from "@/components/ui/ErrorBoundary";
 import { Screen } from "@/components/ui/Screen";
 import { SkeletonBlock } from "@/components/ui/SkeletonBlock";
 import { AppProvider } from "@/context/AppProvider";
 import { useApp } from "@/hooks/useApp";
-import { AuthPage } from "@/pages/AuthPage";
 import { HomePage } from "@/pages/HomePage";
+import { MealsPage } from "@/pages/MealsPage";
 import { OnboardingPage } from "@/pages/OnboardingPage";
 import { ProfilePage } from "@/pages/ProfilePage";
 import { ProgressPage } from "@/pages/ProgressPage";
 import { WelcomePage } from "@/pages/WelcomePage";
 import { WorkoutPage } from "@/pages/WorkoutPage";
 
-type PublicRoute = "welcome" | "auth";
+const parseHashTab = (): AppTab | null => {
+  const hash = window.location.hash.replace(/^#\/?/, "");
+  if (
+    hash === "home" ||
+    hash === "workout" ||
+    hash === "meals" ||
+    hash === "progress" ||
+    hash === "profile"
+  ) {
+    return hash;
+  }
+  return null;
+};
 
 const AppContent = () => {
   const { initializing, user, profile } = useApp();
-  const [publicRoute, setPublicRoute] = useState<PublicRoute>("welcome");
-  const [authMode, setAuthMode] = useState<"register" | "login">("register");
-  const [activeTab, setActiveTab] = useState<AppTab>("home");
+  const [activeTab, setActiveTab] = useState<AppTab>(() => parseHashTab() ?? "home");
+  const [reconfiguringPlan, setReconfiguringPlan] = useState(false);
 
   useEffect(() => {
+    const onHashChange = () => {
+      const nextTab = parseHashTab();
+      if (nextTab) setActiveTab(nextTab);
+    };
+
+    window.addEventListener("hashchange", onHashChange);
+    return () => window.removeEventListener("hashchange", onHashChange);
+  }, []);
+
+  useEffect(() => {
+    if (initializing) return;
     if (!user) {
-      setActiveTab("home");
+      window.location.hash = "#/welcome";
+      return;
     }
-  }, [user]);
+    if (!profile?.onboardingCompleted || reconfiguringPlan) {
+      window.location.hash = "#/onboarding";
+      return;
+    }
+    window.location.hash = `#/${activeTab}`;
+  }, [initializing, user, profile?.onboardingCompleted, reconfiguringPlan, activeTab]);
 
   if (initializing) {
     return (
-      <Screen hasTabs={false}>
-        <SkeletonBlock height={140} />
-        <SkeletonBlock height={220} />
-        <SkeletonBlock height={96} />
-      </Screen>
+      <div className="app-shell">
+        <main className="app-main">
+          <Screen>
+            <SkeletonBlock height={120} />
+            <SkeletonBlock height={220} />
+            <SkeletonBlock height={120} />
+          </Screen>
+        </main>
+      </div>
     );
   }
 
   if (!user) {
-    if (publicRoute === "auth") {
-      return (
-        <AuthPage
-          initialMode={authMode}
-          onSignedIn={() => setActiveTab("home")}
-          onSignedUp={() => setPublicRoute("welcome")}
-        />
-      );
-    }
+    return <WelcomePage />;
+  }
 
+  if (!profile?.onboardingCompleted) {
+    return <OnboardingPage mode="onboarding" onComplete={() => setActiveTab("home")} />;
+  }
+
+  if (reconfiguringPlan) {
     return (
-      <WelcomePage
-        onNavigateAuth={(mode = "register") => {
-          setAuthMode(mode);
-          setPublicRoute("auth");
+      <OnboardingPage
+        mode="reconfigure"
+        onCancel={() => setReconfiguringPlan(false)}
+        onComplete={() => {
+          setReconfiguringPlan(false);
+          setActiveTab("home");
         }}
       />
     );
   }
 
-  if (!profile?.onboardingCompleted) {
-    return <OnboardingPage onComplete={() => setActiveTab("home")} />;
-  }
-
   return (
     <TabShell activeTab={activeTab} onSelectTab={setActiveTab}>
-      {activeTab === "home" ? <HomePage onGoToWorkout={() => setActiveTab("workout")} /> : null}
+      {activeTab === "home" ? (
+        <HomePage
+          onGoToWorkout={() => setActiveTab("workout")}
+          onGoToMeals={() => setActiveTab("meals")}
+          onOpenPlanSetup={() => setReconfiguringPlan(true)}
+        />
+      ) : null}
       {activeTab === "workout" ? (
         <WorkoutPage onGoToProgress={() => setActiveTab("progress")} />
       ) : null}
+      {activeTab === "meals" ? <MealsPage /> : null}
       {activeTab === "progress" ? (
         <ProgressPage onGoToWorkout={() => setActiveTab("workout")} />
       ) : null}
       {activeTab === "profile" ? (
-        <ProfilePage onLoggedOut={() => setPublicRoute("welcome")} />
+        <ProfilePage onOpenPlanSetup={() => setReconfiguringPlan(true)} />
       ) : null}
     </TabShell>
   );
@@ -80,12 +116,10 @@ const AppContent = () => {
 
 export default function App() {
   return (
-    <AppProvider>
-      <div className="app-viewport">
-        <main className="app-frame">
-          <AppContent />
-        </main>
-      </div>
-    </AppProvider>
+    <ErrorBoundary>
+      <AppProvider>
+        <AppContent />
+      </AppProvider>
+    </ErrorBoundary>
   );
 }

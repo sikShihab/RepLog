@@ -1,104 +1,183 @@
-import { storage } from "@/lib/storage";
+import {
+  collection,
+  deleteDoc,
+  doc,
+  getDoc,
+  onSnapshot,
+  query,
+  serverTimestamp,
+  setDoc,
+  updateDoc,
+  where
+} from "firebase/firestore";
 
-import { supabase, isSupabaseConfigured } from "@/lib/supabase";
+import { db, handleFirestoreError, OperationType } from "@/lib/firebase";
 import { ActiveWorkoutDraft, WorkoutRecord } from "@/types";
-import { storageKeys } from "@/utils/storageKeys";
 
-interface WorkoutRow {
-  id: string;
-  user_id: string;
-  date: string;
-  plan_type: WorkoutRecord["planType"];
-  duration_minutes: number;
-  exercises: WorkoutRecord["exercises"];
-  total_volume: number;
-  completed: boolean;
-}
-
-const readHistory = async (): Promise<WorkoutRecord[]> => {
-  const raw = await storage.getItem(storageKeys.workoutHistory);
-  return raw ? (JSON.parse(raw) as WorkoutRecord[]) : [];
-};
-
-const writeHistory = async (history: WorkoutRecord[]) => {
-  await storage.setItem(storageKeys.workoutHistory, JSON.stringify(history));
-};
-
-const fromWorkoutRow = (row: WorkoutRow): WorkoutRecord => ({
-  id: row.id,
-  userId: row.user_id,
-  date: row.date,
-  planType: row.plan_type,
-  durationMinutes: row.duration_minutes,
-  exercises: row.exercises,
-  totalVolume: row.total_volume,
-  completed: row.completed
-});
-
-const toWorkoutRow = (record: WorkoutRecord): WorkoutRow => ({
-  id: record.id,
-  user_id: record.userId,
-  date: record.date,
-  plan_type: record.planType,
-  duration_minutes: record.durationMinutes,
-  exercises: record.exercises,
-  total_volume: record.totalVolume,
-  completed: record.completed
-});
+const DRAFT_DOC_ID = "current";
 
 export const workoutRepository = {
-  async getWorkoutHistory(userId: string): Promise<WorkoutRecord[]> {
-    if (isSupabaseConfigured && supabase) {
-      try {
-        const { data, error } = await supabase
-          .from("workouts")
-          .select("id, user_id, date, plan_type, duration_minutes, exercises, total_volume, completed")
-          .eq("user_id", userId)
-          .order("date", { ascending: false });
+  subscribeToWorkoutHistory(
+    userId: string,
+    onData: (records: WorkoutRecord[]) => void
+  ) {
+    const path = `users/${userId}/workouts`;
+    const q = query(collection(db, "users", userId, "workouts"), where("userId", "==", userId));
 
-        if (error) {
-          throw error;
-        }
-
-        const history = (data ?? []).map((entry) => fromWorkoutRow(entry as WorkoutRow));
-        await writeHistory(history);
-        return history;
-      } catch {
-        const cached = await readHistory();
-        return cached.filter((entry) => entry.userId === userId);
+    return onSnapshot(
+      q,
+      (snapshot) => {
+        const items = snapshot.docs
+          .map((docSnap) => docSnap.data() as WorkoutRecord)
+          .sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime());
+        onData(items);
+      },
+      (error) => {
+        handleFirestoreError(error, OperationType.LIST, path);
       }
-    }
-
-    const history = await readHistory();
-    return history.filter((entry) => entry.userId === userId);
-  },
-
-  async saveWorkout(record: WorkoutRecord) {
-    if (isSupabaseConfigured && supabase) {
-      const { error } = await supabase.from("workouts").upsert(toWorkoutRow(record));
-      if (error) {
-        throw new Error(error.message);
-      }
-    }
-
-    const history = await readHistory();
-    const next = [record, ...history.filter((entry) => entry.id !== record.id)];
-    await writeHistory(next);
-  },
-
-  async getActiveWorkout(userId: string): Promise<ActiveWorkoutDraft | null> {
-    const raw = await storage.getItem(`${storageKeys.activeWorkout}.${userId}`);
-    return raw ? (JSON.parse(raw) as ActiveWorkoutDraft) : null;
-  },
-
-  async saveActiveWorkout(draft: ActiveWorkoutDraft) {
-    await storage.setItem(
-      `${storageKeys.activeWorkout}.${draft.userId}`,
-      JSON.stringify(draft)
     );
   },
 
-  async clearActiveWorkout(userId: string) {
-    await storage.removeItem(`${storageKeys.activeWorkout}.${userId}`);
+  subscribeToActiveDraft(
+    userId: string,
+    onData: (draft: ActiveWorkoutDraft | null) => void
+  ) {
+    const path = `users/${userId}/drafts/${DRAFT_DOC_ID}`;
+    const ref = doc(db, "users", userId, "drafts", DRAFT_DOC_ID);
+
+    return onSnapshot(
+      ref,
+      (snapshot) => {
+        if (!snapshot.exists()) {
+          onData(null);
+          return;
+        }
+        const raw = snapshot.data() as Record<string, unknown>;
+        onData({
+          id: String(raw.id ?? DRAFT_DOC_ID),
+          userId: String(raw.userId ?? userId),
+          startedAt: String(raw.startedAt ?? new Date().toISOString()),
+          updatedAt:
+            typeof raw.updatedAt === "string" ? raw.updatedAt : new Date().toISOString(),
+          planType: raw.planType as ActiveWorkoutDraft["planType"],
+          durationMinutes: Number(raw.durationMinutes ?? 45),
+          exercises: (raw.exercises as ActiveWorkoutDraft["exercises"]) ?? [],
+          currentExerciseIndex: Number(raw.currentExerciseIndex ?? 0),
+          currentSetNumber: Number(raw.currentSetNumber ?? 1)
+        });
+      },
+      (error) => {
+        handleFirestoreError(error, OperationType.GET, path);
+      }
+    );
+  },
+
+  async startOrReplaceDraft(draft: ActiveWorkoutDraft): Promise<void> {
+    const path = `users/${draft.userId}/drafts/${DRAFT_DOC_ID}`;
+    const ref = doc(db, "users", draft.userId, "drafts", DRAFT_DOC_ID);
+
+    let exists = false;
+    try {
+      const existing = await getDoc(ref);
+      exists = existing.exists();
+    } catch (error) {
+      handleFirestoreError(error, OperationType.GET, path);
+    }
+
+    if (exists) {
+      try {
+        await updateDoc(ref, {
+          startedAt: draft.startedAt,
+          planType: draft.planType,
+          durationMinutes: draft.durationMinutes,
+          exercises: draft.exercises,
+          currentExerciseIndex: draft.currentExerciseIndex,
+          currentSetNumber: draft.currentSetNumber,
+          updatedAt: serverTimestamp()
+        });
+      } catch (error) {
+        handleFirestoreError(error, OperationType.UPDATE, path);
+      }
+      return;
+    }
+
+    try {
+      await setDoc(ref, {
+        id: DRAFT_DOC_ID,
+        userId: draft.userId,
+        startedAt: draft.startedAt,
+        planType: draft.planType,
+        durationMinutes: draft.durationMinutes,
+        exercises: draft.exercises,
+        currentExerciseIndex: draft.currentExerciseIndex,
+        currentSetNumber: draft.currentSetNumber,
+        createdAt: serverTimestamp(),
+        updatedAt: serverTimestamp()
+      });
+    } catch (error) {
+      handleFirestoreError(error, OperationType.CREATE, path);
+    }
+  },
+
+  async updateActiveDraftProgress(
+    userId: string,
+    patch: Pick<
+      ActiveWorkoutDraft,
+      "exercises" | "currentExerciseIndex" | "currentSetNumber"
+    >
+  ): Promise<void> {
+    const path = `users/${userId}/drafts/${DRAFT_DOC_ID}`;
+    const ref = doc(db, "users", userId, "drafts", DRAFT_DOC_ID);
+    try {
+      await updateDoc(ref, {
+        exercises: patch.exercises,
+        currentExerciseIndex: patch.currentExerciseIndex,
+        currentSetNumber: patch.currentSetNumber,
+        updatedAt: serverTimestamp()
+      });
+    } catch (error) {
+      handleFirestoreError(error, OperationType.UPDATE, path);
+    }
+  },
+
+  async clearActiveWorkout(userId: string): Promise<void> {
+    const path = `users/${userId}/drafts/${DRAFT_DOC_ID}`;
+    const ref = doc(db, "users", userId, "drafts", DRAFT_DOC_ID);
+    try {
+      await deleteDoc(ref);
+    } catch (error) {
+      handleFirestoreError(error, OperationType.DELETE, path);
+    }
+  },
+
+  async saveWorkout(record: WorkoutRecord): Promise<void> {
+    const path = `users/${record.userId}/workouts/${record.id}`;
+    const ref = doc(db, "users", record.userId, "workouts", record.id);
+    try {
+      await setDoc(ref, {
+        id: record.id,
+        userId: record.userId,
+        date: record.date,
+        planType: record.planType,
+        durationMinutes: Math.max(0, Math.min(600, record.durationMinutes)),
+        exercises: record.exercises,
+        totalVolume: Math.max(0, Math.min(1000000, record.totalVolume)),
+        caloriesBurned: Math.max(0, Math.min(10000, record.caloriesBurned)),
+        completed: true,
+        createdAt: serverTimestamp()
+      });
+    } catch (error) {
+      handleFirestoreError(error, OperationType.CREATE, path);
+    }
+  },
+
+  async deleteWorkout(workoutId: string, userId: string): Promise<void> {
+    const path = `users/${userId}/workouts/${workoutId}`;
+    const ref = doc(db, "users", userId, "workouts", workoutId);
+    try {
+      await deleteDoc(ref);
+    } catch (error) {
+      handleFirestoreError(error, OperationType.DELETE, path);
+    }
   }
 };

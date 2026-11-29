@@ -4,68 +4,80 @@ import { AppText } from "@/components/ui/AppText";
 
 interface StreakCardProps {
   streak: number;
+  weeklyCount: number;
   message?: string;
 }
 
 export const StreakCard = ({
   streak,
+  weeklyCount,
   message = "Start today to build your streak"
 }: StreakCardProps) => (
   <div
-    className="anim-streak"
+    className="sl-card"
     style={{
-      borderRadius: 24,
-      padding: 20,
-      gap: 14,
-      border: "1px solid var(--border)",
-      position: "relative",
-      overflow: "hidden",
-      display: "flex",
-      flexDirection: "column",
-      background: "linear-gradient(180deg, rgba(34, 26, 17, 0.94) 0%, rgba(19, 18, 24, 0.96) 100%)",
-      boxShadow: "0 18px 30px rgba(0, 0, 0, 0.28)"
+      justifyContent: "space-between",
+      gap: 18,
+      background:
+        "linear-gradient(155deg, rgba(32, 29, 48, 0.94) 0%, var(--surface-default) 72%)",
+      borderColor: "rgba(197, 180, 251, 0.25)"
     }}
   >
-    <div className="sl-card__sheen" style={{ height: 76 }} aria-hidden="true" />
-    <div style={{ display: "flex", alignItems: "center", gap: 14 }}>
+    <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between" }}>
+      <AppText
+        variant="caption"
+        weight="bold"
+        color="var(--lavender)"
+        style={{ textTransform: "uppercase", letterSpacing: "0.06em" }}
+      >
+        Training Streak
+      </AppText>
       <div
         style={{
-          width: 42,
-          height: 42,
-          borderRadius: 21,
+          width: 38,
+          height: 38,
+          borderRadius: 12,
           display: "flex",
           alignItems: "center",
           justifyContent: "center",
-          background: "linear-gradient(135deg, #FFB84D 0%, #FF7A18 100%)"
+          backgroundColor: "var(--lavender-soft)"
         }}
       >
-        <Flame size={20} color="#FFFFFF" />
+        <Flame size={19} color="var(--lavender)" />
       </div>
-      <AppText variant="caption" color="var(--text-muted)">
-        STREAK
-      </AppText>
     </div>
 
-    <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
-      <div style={{ display: "flex", flexDirection: "column", gap: 4 }}>
-        <AppText weight="bold" style={{ fontSize: 56, lineHeight: "60px" }}>
+    <div style={{ display: "flex", alignItems: "baseline", justifyContent: "space-between", gap: 12 }}>
+      <div style={{ display: "flex", alignItems: "baseline", gap: 10 }}>
+        <AppText
+          weight="bold"
+          className="poster-num"
+          color="var(--accent)"
+          style={{ fontSize: 60, lineHeight: "56px" }}
+        >
           {streak}
         </AppText>
-        <AppText variant="label" color="var(--text-muted)">
-          Day Streak
+        <AppText variant="section" color="var(--text-muted)">
+          {streak === 1 ? "day" : "days"}
         </AppText>
       </div>
+
       <div
         style={{
-          width: 86,
-          height: 86,
-          borderRadius: 43,
-          backgroundColor: "rgba(255, 184, 77, 0.12)"
+          padding: "6px 12px",
+          borderRadius: 999,
+          backgroundColor: "rgba(255,255,255,0.06)",
+          border: "1px solid var(--border)"
         }}
-        aria-hidden="true"
-      />
+      >
+        <AppText variant="caption" weight="bold" className="mono-num">
+          {weeklyCount} this week
+        </AppText>
+      </div>
     </div>
 
-    <AppText color="var(--text-muted)">{message}</AppText>
+    <AppText variant="body" color="var(--text-muted)">
+      {message}
+    </AppText>
   </div>
 );

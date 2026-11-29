@@ -6,35 +6,45 @@ import { EmptyState } from "@/components/ui/EmptyState";
 import { ProgressPoint } from "@/types";
 
 interface ProgressChartProps {
+  title?: string;
+  subtitle?: string;
+  unit?: string;
   data: ProgressPoint[];
 }
 
-export const ProgressChart = ({ data }: ProgressChartProps) => {
+export const ProgressChart = ({
+  title = "Weight Progression",
+  subtitle = "Top set trend across recent sessions.",
+  unit = "kg",
+  data
+}: ProgressChartProps) => {
   const [hoveredIndex, setHoveredIndex] = useState<number | null>(null);
 
   if (!data.length) {
     return (
-      <Card tone="raised">
+      <Card>
         <EmptyState
-          title="Start your first workout to unlock progress"
-          body="Your strength trend will appear here once you log a session."
+          title="No trend data for this view yet"
+          body="Complete a session logging this movement to chart your progression."
         />
       </Card>
     );
   }
 
-  const width = 420;
-  const height = 190;
-  const padLeft = 36;
-  const padRight = 16;
+  const width = 560;
+  const height = 210;
+  const padLeft = 44;
+  const padRight = 20;
   const padTop = 20;
-  const padBottom = 30;
+  const padBottom = 32;
   const plotW = width - padLeft - padRight;
   const plotH = height - padTop - padBottom;
 
   const rawMax = Math.max(...data.map((d) => d.value), 10);
-  const maxVal = Math.ceil((rawMax + 5) / 5) * 5;
-  const minVal = 0;
+  const rawMin = Math.min(...data.map((d) => d.value));
+  const spread = Math.max(rawMax - rawMin, 10);
+  const minVal = Math.max(0, Math.floor((rawMin - spread * 0.25) / 5) * 5);
+  const maxVal = Math.ceil((rawMax + spread * 0.18) / 5) * 5;
 
   const points = data.map((point, index) => {
     const x =
@@ -66,36 +76,43 @@ export const ProgressChart = ({ data }: ProgressChartProps) => {
   const baseY = padTop + plotH;
   const areaPath = `${linePath} L ${lastX} ${baseY} L ${firstX} ${baseY} Z`;
 
-  const yTicks = [0, Math.round(maxVal / 3), Math.round((maxVal * 2) / 3), maxVal];
-  const activePoint = hoveredIndex !== null ? points[hoveredIndex] : null;
+  const yTicks = [
+    minVal,
+    Math.round(minVal + (maxVal - minVal) / 3),
+    Math.round(minVal + ((maxVal - minVal) * 2) / 3),
+    maxVal
+  ];
+  const activePoint =
+    hoveredIndex !== null && points[hoveredIndex]
+      ? points[hoveredIndex]
+      : points[points.length - 1];
 
   return (
-    <Card tone="raised" style={{ gap: 16 }}>
+    <Card style={{ gap: 16 }}>
       <div
-        className="halo-orb"
-        style={{ top: -60, right: -30, width: 200, height: 200 }}
-        aria-hidden="true"
-      />
-      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", gap: 12 }}>
-        <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
+        style={{
+          display: "flex",
+          justifyContent: "space-between",
+          alignItems: "flex-start",
+          gap: 16,
+          flexWrap: "wrap"
+        }}
+      >
+        <div style={{ display: "flex", flexDirection: "column", gap: 4 }}>
           <AppText variant="title" weight="bold">
-            Weight Progression
+            {title}
           </AppText>
           <AppText variant="caption" color="var(--text-muted)">
-            Smooth, minimal, and focused on strength trend.
+            {subtitle}
           </AppText>
         </div>
         {activePoint ? (
-          <div
-            style={{
-              padding: "6px 12px",
-              borderRadius: 999,
-              backgroundColor: "var(--accent-soft)",
-              border: "1px solid rgba(56, 189, 248, 0.25)"
-            }}
-          >
-            <AppText variant="caption" weight="bold" color="var(--accent)">
-              {activePoint.label}: {activePoint.value} kg
+          <div style={{ textAlign: "right", display: "flex", flexDirection: "column", gap: 2 }}>
+            <AppText variant="title" weight="bold" color="var(--accent)" className="mono-num">
+              {activePoint.value} {unit}
+            </AppText>
+            <AppText variant="caption" color="var(--text-faint)">
+              {activePoint.label}
             </AppText>
           </div>
         ) : null}
@@ -105,40 +122,41 @@ export const ProgressChart = ({ data }: ProgressChartProps) => {
         viewBox={`0 0 ${width} ${height}`}
         style={{ width: "100%", height: "auto", overflow: "visible" }}
         role="img"
-        aria-label="Weight progression chart"
+        aria-label={title}
       >
         <defs>
           <linearGradient id="slChartFill" x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0%" stopColor="rgba(56, 189, 248, 0.24)" />
-            <stop offset="100%" stopColor="rgba(59, 130, 246, 0.02)" />
+            <stop offset="0%" stopColor="rgba(216, 242, 85, 0.28)" />
+            <stop offset="100%" stopColor="rgba(216, 242, 85, 0.01)" />
           </linearGradient>
         </defs>
 
         {yTicks.map((tick) => {
-          const y = padTop + plotH - (tick / (maxVal || 1)) * plotH;
+          const y = padTop + plotH - ((tick - minVal) / (maxVal - minVal || 1)) * plotH;
           return (
-            <text
-              key={tick}
-              x={padLeft - 8}
-              y={y + 4}
-              textAnchor="end"
-              fill="rgba(255,255,255,0.44)"
-              fontSize="11"
-              fontWeight="500"
-            >
-              {tick}
-            </text>
+            <g key={tick}>
+              <line
+                x1={padLeft}
+                y1={y}
+                x2={padLeft + plotW}
+                y2={y}
+                stroke="rgba(255,255,255,0.06)"
+                strokeDasharray="3 4"
+                strokeWidth="1"
+              />
+              <text
+                x={padLeft - 10}
+                y={y + 4}
+                textAnchor="end"
+                fill="rgba(248,250,252,0.46)"
+                fontSize="11"
+                fontFamily="JetBrains Mono, monospace"
+              >
+                {tick}
+              </text>
+            </g>
           );
         })}
-
-        <line
-          x1={padLeft}
-          y1={baseY}
-          x2={padLeft + plotW}
-          y2={baseY}
-          stroke="rgba(255,255,255,0.08)"
-          strokeWidth="1"
-        />
 
         <path d={areaPath} fill="url(#slChartFill)" />
         <path
@@ -149,36 +167,50 @@ export const ProgressChart = ({ data }: ProgressChartProps) => {
           strokeLinecap="round"
         />
 
-        {points.map((pt, index) => (
-          <g
-            key={`${pt.label}-${index}`}
-            onMouseEnter={() => setHoveredIndex(index)}
-            onMouseLeave={() => setHoveredIndex(null)}
-            style={{ cursor: "pointer" }}
-          >
-            <circle cx={pt.x} cy={pt.y} r={14} fill="transparent" />
-            {hoveredIndex === index || points.length === 1 ? (
+        {hoveredIndex !== null && points[hoveredIndex] ? (
+          <line
+            x1={points[hoveredIndex].x}
+            y1={padTop}
+            x2={points[hoveredIndex].x}
+            y2={baseY}
+            stroke="rgba(197, 180, 251, 0.45)"
+            strokeWidth="1"
+          />
+        ) : null}
+
+        {points.map((pt, index) => {
+          const isSelected =
+            hoveredIndex === index || (hoveredIndex === null && index === points.length - 1);
+          return (
+            <g
+              key={`${pt.label}-${index}`}
+              onMouseEnter={() => setHoveredIndex(index)}
+              onMouseLeave={() => setHoveredIndex(null)}
+              onClick={() => setHoveredIndex(index)}
+              style={{ cursor: "pointer" }}
+            >
+              <circle cx={pt.x} cy={pt.y} r={16} fill="transparent" />
               <circle
                 cx={pt.x}
                 cy={pt.y}
-                r={5}
-                fill="var(--accent)"
-                stroke="var(--bg)"
-                strokeWidth="2"
+                r={isSelected ? 5.5 : 3.5}
+                fill={isSelected ? "var(--lavender)" : "var(--bg)"}
+                stroke={isSelected ? "var(--accent)" : "var(--accent)"}
+                strokeWidth={2}
               />
-            ) : null}
-            <text
-              x={pt.x}
-              y={height - 6}
-              textAnchor="middle"
-              fill="rgba(255,255,255,0.70)"
-              fontSize="11"
-              fontWeight="500"
-            >
-              {pt.label}
-            </text>
-          </g>
-        ))}
+              <text
+                x={pt.x}
+                y={height - 6}
+                textAnchor="middle"
+                fill={isSelected ? "var(--text)" : "rgba(248,250,252,0.58)"}
+                fontSize="11"
+                fontWeight={isSelected ? "700" : "500"}
+              >
+                {pt.label}
+              </text>
+            </g>
+          );
+        })}
       </svg>
     </Card>
   );

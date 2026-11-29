@@ -1,0 +1,6 @@
+{
+  "name": "SetLog",
+  "description": "Dark-studio strength tracker with AI food camera calorie scanning, daily meal logs, and personalized goal programming.",
+  "requestFramePermissions": ["camera"],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

@@ -7,39 +7,26 @@ export const ProgressBar = ({ progress }: ProgressBarProps) => {
 
   return (
     <div
+      role="progressbar"
+      aria-valuenow={Math.round(clamped * 100)}
+      aria-valuemin={0}
+      aria-valuemax={100}
       style={{
-        height: 14,
+        height: 8,
         borderRadius: 999,
         overflow: "hidden",
-        border: "1px solid var(--border)",
-        background: "linear-gradient(180deg, rgba(26, 27, 36, 0.96), rgba(20, 20, 26, 0.94))"
+        backgroundColor: "rgba(255, 255, 255, 0.1)"
       }}
     >
-      <div style={{ width: "100%", height: "100%", backgroundColor: "rgba(255,255,255,0.04)" }}>
-        <div
-          style={{
-            height: "100%",
-            width: `${clamped * 100}%`,
-            borderRadius: 999,
-            background: "linear-gradient(90deg, var(--accent) 0%, var(--accent-strong) 100%)",
-            boxShadow: "0 0 18px rgba(59, 130, 246, 0.36)",
-            position: "relative",
-            overflow: "hidden",
-            transition: "width 0.36s ease"
-          }}
-        >
-          <div
-            style={{
-              position: "absolute",
-              top: 0,
-              left: 0,
-              right: 0,
-              height: 7,
-              background: "linear-gradient(180deg, rgba(255,255,255,0.22), transparent)"
-            }}
-          />
-        </div>
-      </div>
+      <div
+        style={{
+          height: "100%",
+          width: `${clamped * 100}%`,
+          borderRadius: 999,
+          background: "linear-gradient(90deg, var(--accent) 0%, var(--lavender) 100%)",
+          transition: "width 0.3s cubic-bezier(0.16, 1, 0.3, 1)"
+        }}
+      />
     </div>
   );
 };

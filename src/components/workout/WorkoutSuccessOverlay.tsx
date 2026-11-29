@@ -24,65 +24,52 @@ export const WorkoutSuccessOverlay = ({ visible }: WorkoutSuccessOverlayProps) =
         }}
       >
         <div
-          className="anim-breathe-glow"
           style={{
             position: "absolute",
-            width: 280,
-            height: 280,
-            borderRadius: 140,
-            backgroundColor: "rgba(104, 240, 143, 0.16)"
+            width: 260,
+            height: 260,
+            borderRadius: 130,
+            backgroundColor: "rgba(216, 242, 85, 0.14)"
           }}
           aria-hidden="true"
         />
-        <div
-          className="anim-sparkle"
-          style={{ position: "absolute", top: -24, left: "20%" }}
-          aria-hidden="true"
-        >
-          <Sparkles size={22} color="var(--warning)" />
-        </div>
-        <div
-          className="anim-sparkle"
-          style={{ position: "absolute", top: -30, right: "20%", animationDelay: "0.35s" }}
-          aria-hidden="true"
-        >
+        <div style={{ position: "absolute", top: -24, left: "20%" }} aria-hidden="true">
           <Sparkles size={22} color="var(--accent)" />
+        </div>
+        <div style={{ position: "absolute", top: -30, right: "20%" }} aria-hidden="true">
+          <Sparkles size={22} color="var(--lavender)" />
         </div>
 
         <div
-          className="anim-streak"
+          className="sl-card sl-card--raised"
           style={{
             position: "relative",
             width: "100%",
-            borderRadius: 24,
-            backgroundColor: "var(--surface-top)",
-            border: "1px solid var(--border)",
             padding: 32,
-            display: "flex",
-            flexDirection: "column",
             alignItems: "center",
             gap: 20,
-            textAlign: "center"
+            textAlign: "center",
+            borderColor: "rgba(216, 242, 85, 0.35)"
           }}
         >
           <div
             style={{
-              width: 92,
-              height: 92,
-              borderRadius: 46,
+              width: 88,
+              height: 88,
+              borderRadius: 44,
               display: "flex",
               alignItems: "center",
               justifyContent: "center",
-              background: "linear-gradient(135deg, rgba(104, 240, 143, 0.16), rgba(53, 214, 255, 0.12))"
+              backgroundColor: "var(--accent)"
             }}
           >
-            <Check size={36} color="var(--success)" />
+            <Check size={38} color="var(--ink-dark)" strokeWidth={2.8} />
           </div>
           <AppText variant="title" weight="bold">
             Workout Completed
           </AppText>
           <AppText color="var(--text-muted)">
-            You showed up, logged the work, and moved the streak forward. Consistency wins.
+            Your session has been saved to your SetLog cloud history and your streak is updated.
           </AppText>
         </div>
       </div>

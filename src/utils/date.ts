@@ -47,3 +47,31 @@ export const differenceInDays = (a: string, b: string) => {
 
   return Math.floor(diff / (1000 * 60 * 60 * 24));
 };
+
+export interface WeekDaySlot {
+  key: string;
+  shortLabel: string;
+  dayNumber: number;
+  isToday: boolean;
+  dateObj: Date;
+}
+
+export const getCurrentWeekDays = (anchor = new Date()): WeekDaySlot[] => {
+  const dayOfWeek = anchor.getDay();
+  const mondayOffset = dayOfWeek === 0 ? -6 : 1 - dayOfWeek;
+  const labels = ["M", "T", "W", "T", "F", "S", "S"];
+  const todayKey = anchor.toDateString();
+
+  return labels.map((shortLabel, idx) => {
+    const d = new Date(anchor);
+    d.setHours(0, 0, 0, 0);
+    d.setDate(anchor.getDate() + mondayOffset + idx);
+    return {
+      key: d.toDateString(),
+      shortLabel,
+      dayNumber: d.getDate(),
+      isToday: d.toDateString() === todayKey,
+      dateObj: d
+    };
+  });
+};

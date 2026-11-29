@@ -1,32 +1,28 @@
 import { CSSProperties, PropsWithChildren } from "react";
 
 interface ScreenProps extends PropsWithChildren {
-  scroll?: boolean;
-  hasTabs?: boolean;
+  variant?: "default" | "public" | "narrow" | "workout";
   className?: string;
   style?: CSSProperties;
 }
 
 export const Screen = ({
   children,
-  scroll = true,
-  hasTabs = true,
+  variant = "default",
   className = "",
   style
 }: ScreenProps) => {
-  if (!scroll) {
-    return (
-      <div className={`screen-fixed ${className}`.trim()} style={style}>
-        {children}
-      </div>
-    );
-  }
+  const variantClass =
+    variant === "public"
+      ? "app-container--public"
+      : variant === "narrow"
+        ? "app-container--narrow"
+        : variant === "workout"
+          ? "app-container--workout"
+          : "";
 
   return (
-    <div
-      className={`screen-scroll ${hasTabs ? "" : "screen-scroll--no-tabs"} ${className}`.trim()}
-      style={style}
-    >
+    <div className={`app-container ${variantClass} ${className}`.trim()} style={style}>
       {children}
     </div>
   );

@@ -27,12 +27,7 @@ export const Button = ({
   compact = false,
   type = "button"
 }: ButtonProps) => {
-  const textColor =
-    variant === "primary"
-      ? "var(--bg)"
-      : variant === "ghost"
-        ? "var(--text-muted)"
-        : "var(--text)";
+  const textColor = variant === "ghost" ? "var(--text)" : "var(--ink-dark)";
 
   return (
     <button
@@ -42,7 +37,6 @@ export const Button = ({
       className={`sl-btn sl-btn--${variant} ${compact ? "sl-btn--compact" : ""} ${className}`.trim()}
       style={style}
     >
-      {variant === "primary" ? <span className="sl-btn__highlight" aria-hidden="true" /> : null}
       {icon}
       <AppText variant="label" weight="bold" color={textColor}>
         {label}

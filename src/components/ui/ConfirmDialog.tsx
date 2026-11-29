@@ -30,7 +30,7 @@ export const ConfirmDialog = ({
   return (
     <div className="sl-modal-overlay" role="dialog" aria-modal="true" aria-labelledby="dialog-title">
       <div className="sl-modal-inner">
-        <Card tone="raised" glow style={{ gap: 20 }}>
+        <Card tone="raised" glow={!destructive} style={{ gap: 20 }}>
           <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
             <AppText id="dialog-title" as="h2" variant="title" weight="bold">
               {title}
@@ -38,12 +38,24 @@ export const ConfirmDialog = ({
             <AppText color="var(--text-muted)">{message}</AppText>
           </div>
           <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
-            <Button
-              label={confirmLabel}
-              onPress={onConfirm}
-              variant={destructive ? "secondary" : "primary"}
-              style={destructive ? { borderColor: "var(--danger)", color: "var(--danger)" } : undefined}
-            />
+            {destructive ? (
+              <button
+                type="button"
+                onClick={onConfirm}
+                className="sl-btn"
+                style={{
+                  backgroundColor: "var(--danger-soft)",
+                  border: "1px solid rgba(248, 113, 113, 0.45)",
+                  color: "var(--danger)"
+                }}
+              >
+                <AppText variant="label" weight="bold" color="var(--danger)">
+                  {confirmLabel}
+                </AppText>
+              </button>
+            ) : (
+              <Button label={confirmLabel} onPress={onConfirm} variant="primary" />
+            )}
             {cancelLabel && onCancel ? (
               <Button label={cancelLabel} onPress={onCancel} variant="ghost" />
             ) : null}

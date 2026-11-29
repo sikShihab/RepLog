@@ -1,0 +1,239 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Authenticated athlete profile, body metrics, and training preferences.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "email": { "type": "string", "format": "email", "maxLength": 200 },
+        "name": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "photoURL": { "type": "string", "maxLength": 500 },
+        "age": { "type": "number" },
+        "weight": { "type": "number" },
+        "height": { "type": "number" },
+        "goal": { "type": "string", "enum": ["muscle_gain", "fat_loss", "strength"] },
+        "level": { "type": "string", "enum": ["beginner", "intermediate", "advanced"] },
+        "dailyCalorieTarget": { "type": "number" },
+        "onboardingCompleted": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "id",
+        "email",
+        "name",
+        "photoURL",
+        "age",
+        "weight",
+        "height",
+        "goal",
+        "level",
+        "dailyCalorieTarget",
+        "onboardingCompleted",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "WorkoutRecord": {
+      "title": "WorkoutRecord",
+      "description": "Completed workout log with sets, volume, duration, and estimated calories.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "userId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "date": { "type": "string", "maxLength": 40 },
+        "planType": { "type": "string", "enum": ["Push", "Pull", "Legs", "Full Body"] },
+        "durationMinutes": { "type": "number" },
+        "exercises": { "type": "array" },
+        "totalVolume": { "type": "number" },
+        "caloriesBurned": { "type": "number" },
+        "completed": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "id",
+        "userId",
+        "date",
+        "planType",
+        "durationMinutes",
+        "exercises",
+        "totalVolume",
+        "caloriesBurned",
+        "completed",
+        "createdAt"
+      ]
+    },
+    "ActiveWorkoutDraft": {
+      "title": "ActiveWorkoutDraft",
+      "description": "In-progress workout session persisted across reloads and devices.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "userId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "startedAt": { "type": "string", "maxLength": 40 },
+        "planType": { "type": "string", "enum": ["Push", "Pull", "Legs", "Full Body"] },
+        "durationMinutes": { "type": "number" },
+        "exercises": { "type": "array" },
+        "currentExerciseIndex": { "type": "number" },
+        "currentSetNumber": { "type": "number" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "id",
+        "userId",
+        "startedAt",
+        "planType",
+        "durationMinutes",
+        "exercises",
+        "currentExerciseIndex",
+        "currentSetNumber",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "DailyMeal": {
+      "title": "DailyMeal",
+      "description": "Logged daily meal entry scanned via AI Food Camera or added manually.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "userId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "date": { "type": "string", "maxLength": 40 },
+        "mealSlot": { "type": "string", "enum": ["breakfast", "lunch", "dinner", "snack"] },
+        "foodName": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "calories": { "type": "number" },
+        "protein": { "type": "number" },
+        "carbs": { "type": "number" },
+        "fat": { "type": "number" },
+        "portionSummary": { "type": "string", "maxLength": 240 },
+        "source": { "type": "string", "enum": ["ai_camera", "manual"] },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "id",
+        "userId",
+        "date",
+        "mealSlot",
+        "foodName",
+        "calories",
+        "protein",
+        "carbs",
+        "fat",
+        "portionSummary",
+        "source",
+        "createdAt"
+      ]
+    },
+    "HydrationLog": {
+      "title": "HydrationLog",
+      "description": "Daily water intake glasses and custom hydration goal per date.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "userId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "dateKey": { "type": "string", "minLength": 8, "maxLength": 20 },
+        "glasses": { "type": "number" },
+        "glassMl": { "type": "number" },
+        "goalGlasses": { "type": "number" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "userId", "dateKey", "glasses", "glassMl", "goalGlasses", "updatedAt"]
+    },
+    "WearableSnapshot": {
+      "title": "WearableSnapshot",
+      "description": "Synced wearable heart rate, sleep, stress, HRV, and recovery readiness metrics.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "userId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "provider": { "type": "string", "enum": ["apple_health", "garmin", "health_connect", "ble_sensor"] },
+        "heartRateBpm": { "type": "number" },
+        "restingHr": { "type": "number" },
+        "sleepHours": { "type": "number" },
+        "stressLevel": { "type": "number" },
+        "hrvMs": { "type": "number" },
+        "recoveryScore": { "type": "number" },
+        "syncedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "id",
+        "userId",
+        "provider",
+        "heartRateBpm",
+        "restingHr",
+        "sleepHours",
+        "stressLevel",
+        "hrvMs",
+        "recoveryScore",
+        "syncedAt"
+      ]
+    },
+    "RouteActivity": {
+      "title": "RouteActivity",
+      "description": "Outdoor GPS run or ride telemetry with elevation, speed, heart-rate trail, and Ghost PB status.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "userId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "title": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "activityType": { "type": "string", "enum": ["run", "ride"] },
+        "date": { "type": "string", "minLength": 10, "maxLength": 40 },
+        "distanceKm": { "type": "number" },
+        "durationSeconds": { "type": "number" },
+        "elevationGainM": { "type": "number" },
+        "avgHeartRate": { "type": "number" },
+        "avgPaceMinKm": { "type": "number" },
+        "isPersonalBest": { "type": "boolean" },
+        "points": { "type": "array" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "id",
+        "userId",
+        "title",
+        "activityType",
+        "date",
+        "distanceKm",
+        "durationSeconds",
+        "elevationGainM",
+        "avgHeartRate",
+        "avgPaceMinKm",
+        "isPersonalBest",
+        "points",
+        "createdAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Owner-isolated athlete profile document containing PII and training targets."
+    },
+    "/users/{userId}/workouts/{workoutId}": {
+      "schema": { "$ref": "#/entities/WorkoutRecord" },
+      "description": "Completed workout history logs belonging strictly to the parent user."
+    },
+    "/users/{userId}/drafts/{draftId}": {
+      "schema": { "$ref": "#/entities/ActiveWorkoutDraft" },
+      "description": "Active in-progress workout session draft belonging strictly to the parent user."
+    },
+    "/users/{userId}/meals/{mealId}": {
+      "schema": { "$ref": "#/entities/DailyMeal" },
+      "description": "Daily nutrition and AI camera scanned meal entries belonging strictly to the parent user."
+    },
+    "/users/{userId}/hydration/{hydrationId}": {
+      "schema": { "$ref": "#/entities/HydrationLog" },
+      "description": "Daily water intake glasses and custom hydration targets belonging strictly to the parent user."
+    },
+    "/users/{userId}/wearables/{snapshotId}": {
+      "schema": { "$ref": "#/entities/WearableSnapshot" },
+      "description": "Synced wearable recovery, sleep, HRV, and heart-rate snapshots belonging strictly to the parent user."
+    },
+    "/users/{userId}/routes/{routeId}": {
+      "schema": { "$ref": "#/entities/RouteActivity" },
+      "description": "GPS run/ride 3D terrain telemetry and Ghost Racing personal best records belonging strictly to the parent user."
+    }
+  }
+}

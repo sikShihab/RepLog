@@ -1,0 +1,416 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global Safety Net: Default deny everything
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerified() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isVerifiedOwner(userId) {
+      return isVerified() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidGoal(goal) {
+      return goal in ['muscle_gain', 'fat_loss', 'strength'];
+    }
+
+    function isValidLevel(level) {
+      return level in ['beginner', 'intermediate', 'advanced'];
+    }
+
+    function isValidPlanType(planType) {
+      return planType in ['Push', 'Pull', 'Legs', 'Full Body'];
+    }
+
+    function isValidMealSlot(slot) {
+      return slot in ['breakfast', 'lunch', 'dinner', 'snack'];
+    }
+
+    function isValidMealSource(source) {
+      return source in ['ai_camera', 'manual'];
+    }
+
+    function isValidWearableProvider(provider) {
+      return provider in ['apple_health', 'garmin', 'health_connect', 'ble_sensor'];
+    }
+
+    function isValidRouteType(activityType) {
+      return activityType in ['run', 'ride'];
+    }
+
+    function isValidUserProfile(data, userId) {
+      return data.keys().hasAll([
+          'id', 'email', 'name', 'photoURL', 'age', 'weight', 'height',
+          'goal', 'level', 'dailyCalorieTarget', 'onboardingCompleted',
+          'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'id', 'email', 'name', 'photoURL', 'age', 'weight', 'height',
+          'goal', 'level', 'dailyCalorieTarget', 'onboardingCompleted',
+          'createdAt', 'updatedAt'
+        ])
+        && data.id is string && data.id == userId && isValidId(data.id)
+        && data.email is string && data.email.size() >= 3 && data.email.size() <= 200
+        && data.name is string && data.name.size() >= 1 && data.name.size() <= 80
+        && data.photoURL is string && data.photoURL.size() <= 500
+        && data.age is number && data.age >= 10 && data.age <= 120
+        && data.weight is number && data.weight >= 20 && data.weight <= 400
+        && data.height is number && data.height >= 80 && data.height <= 260
+        && data.goal is string && isValidGoal(data.goal)
+        && data.level is string && isValidLevel(data.level)
+        && data.dailyCalorieTarget is number && data.dailyCalorieTarget >= 50 && data.dailyCalorieTarget <= 5000
+        && data.onboardingCompleted is bool
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidExerciseList(exercises) {
+      return exercises is list
+        && exercises.size() >= 1
+        && exercises.size() <= 20
+        && exercises[0] is map
+        && exercises[0].exerciseId is string
+        && exercises[0].exerciseId.size() <= 80
+        && exercises[0].exerciseName is string
+        && exercises[0].exerciseName.size() <= 120
+        && exercises[0].sets is list
+        && exercises[0].sets.size() >= 1
+        && exercises[0].sets.size() <= 20;
+    }
+
+    function isValidWorkoutRecord(data, userId, workoutId) {
+      return data.keys().hasAll([
+          'id', 'userId', 'date', 'planType', 'durationMinutes',
+          'exercises', 'totalVolume', 'caloriesBurned', 'completed', 'createdAt'
+        ])
+        && data.keys().hasOnly([
+          'id', 'userId', 'date', 'planType', 'durationMinutes',
+          'exercises', 'totalVolume', 'caloriesBurned', 'completed', 'createdAt'
+        ])
+        && data.id is string && data.id == workoutId && isValidId(data.id)
+        && data.userId is string && data.userId == userId && data.userId == request.auth.uid
+        && data.date is string && data.date.size() >= 10 && data.date.size() <= 40
+        && data.planType is string && isValidPlanType(data.planType)
+        && data.durationMinutes is number && data.durationMinutes >= 0 && data.durationMinutes <= 600
+        && isValidExerciseList(data.exercises)
+        && data.totalVolume is number && data.totalVolume >= 0 && data.totalVolume <= 1000000
+        && data.caloriesBurned is number && data.caloriesBurned >= 0 && data.caloriesBurned <= 10000
+        && data.completed is bool && data.completed == true
+        && data.createdAt is timestamp;
+    }
+
+    function isValidDraft(data, userId, draftId) {
+      return data.keys().hasAll([
+          'id', 'userId', 'startedAt', 'planType', 'durationMinutes',
+          'exercises', 'currentExerciseIndex', 'currentSetNumber', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'id', 'userId', 'startedAt', 'planType', 'durationMinutes',
+          'exercises', 'currentExerciseIndex', 'currentSetNumber', 'createdAt', 'updatedAt'
+        ])
+        && data.id is string && data.id == draftId && isValidId(data.id)
+        && data.userId is string && data.userId == userId && data.userId == request.auth.uid
+        && data.startedAt is string && data.startedAt.size() >= 10 && data.startedAt.size() <= 40
+        && data.planType is string && isValidPlanType(data.planType)
+        && data.durationMinutes is number && data.durationMinutes >= 1 && data.durationMinutes <= 600
+        && isValidExerciseList(data.exercises)
+        && data.currentExerciseIndex is number && data.currentExerciseIndex >= 0 && data.currentExerciseIndex <= 20
+        && data.currentSetNumber is number && data.currentSetNumber >= 1 && data.currentSetNumber <= 30
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidMeal(data, userId, mealId) {
+      return data.keys().hasAll([
+          'id', 'userId', 'date', 'mealSlot', 'foodName',
+          'calories', 'protein', 'carbs', 'fat', 'portionSummary', 'source', 'createdAt'
+        ])
+        && data.keys().hasOnly([
+          'id', 'userId', 'date', 'mealSlot', 'foodName',
+          'calories', 'protein', 'carbs', 'fat', 'portionSummary', 'source', 'createdAt'
+        ])
+        && data.id is string && data.id == mealId && isValidId(data.id)
+        && data.userId is string && data.userId == userId && data.userId == request.auth.uid
+        && data.date is string && data.date.size() >= 10 && data.date.size() <= 40
+        && data.mealSlot is string && isValidMealSlot(data.mealSlot)
+        && data.foodName is string && data.foodName.size() >= 1 && data.foodName.size() <= 120
+        && data.calories is number && data.calories >= 0 && data.calories <= 10000
+        && data.protein is number && data.protein >= 0 && data.protein <= 1000
+        && data.carbs is number && data.carbs >= 0 && data.carbs <= 1000
+        && data.fat is number && data.fat >= 0 && data.fat <= 1000
+        && data.portionSummary is string && data.portionSummary.size() <= 240
+        && data.source is string && isValidMealSource(data.source)
+        && data.createdAt is timestamp;
+    }
+
+    function isValidHydration(data, userId, hydrationId) {
+      return data.keys().hasAll([
+          'id', 'userId', 'dateKey', 'glasses', 'glassMl', 'goalGlasses', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'id', 'userId', 'dateKey', 'glasses', 'glassMl', 'goalGlasses', 'updatedAt'
+        ])
+        && data.id is string && data.id == hydrationId && isValidId(data.id)
+        && data.userId is string && data.userId == userId && data.userId == request.auth.uid
+        && data.dateKey is string && data.dateKey.size() >= 8 && data.dateKey.size() <= 20
+        && data.glasses is number && data.glasses >= 0 && data.glasses <= 100
+        && data.glassMl is number && data.glassMl >= 50 && data.glassMl <= 1000
+        && data.goalGlasses is number && data.goalGlasses >= 1 && data.goalGlasses <= 40
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidWearable(data, userId, snapshotId) {
+      return data.keys().hasAll([
+          'id', 'userId', 'provider', 'heartRateBpm', 'restingHr',
+          'sleepHours', 'stressLevel', 'hrvMs', 'recoveryScore', 'syncedAt'
+        ])
+        && data.keys().hasOnly([
+          'id', 'userId', 'provider', 'heartRateBpm', 'restingHr',
+          'sleepHours', 'stressLevel', 'hrvMs', 'recoveryScore', 'syncedAt'
+        ])
+        && data.id is string && data.id == snapshotId && isValidId(data.id)
+        && data.userId is string && data.userId == userId && data.userId == request.auth.uid
+        && data.provider is string && isValidWearableProvider(data.provider)
+        && data.heartRateBpm is number && data.heartRateBpm >= 30 && data.heartRateBpm <= 240
+        && data.restingHr is number && data.restingHr >= 30 && data.restingHr <= 140
+        && data.sleepHours is number && data.sleepHours >= 0 && data.sleepHours <= 24
+        && data.stressLevel is number && data.stressLevel >= 0 && data.stressLevel <= 100
+        && data.hrvMs is number && data.hrvMs >= 5 && data.hrvMs <= 250
+        && data.recoveryScore is number && data.recoveryScore >= 0 && data.recoveryScore <= 100
+        && data.syncedAt is timestamp;
+    }
+
+    function isValidRoutePoints(points) {
+      return points is list
+        && points.size() >= 2
+        && points.size() <= 120
+        && points[0] is map
+        && points[0].lat is number
+        && points[0].lng is number
+        && points[0].ele is number
+        && points[0].hr is number
+        && points[0].speedKmh is number;
+    }
+
+    function isValidRoute(data, userId, routeId) {
+      return data.keys().hasAll([
+          'id', 'userId', 'title', 'activityType', 'date', 'distanceKm',
+          'durationSeconds', 'elevationGainM', 'avgHeartRate', 'avgPaceMinKm',
+          'isPersonalBest', 'points', 'createdAt'
+        ])
+        && data.keys().hasOnly([
+          'id', 'userId', 'title', 'activityType', 'date', 'distanceKm',
+          'durationSeconds', 'elevationGainM', 'avgHeartRate', 'avgPaceMinKm',
+          'isPersonalBest', 'points', 'createdAt'
+        ])
+        && data.id is string && data.id == routeId && isValidId(data.id)
+        && data.userId is string && data.userId == userId && data.userId == request.auth.uid
+        && data.title is string && data.title.size() >= 1 && data.title.size() <= 120
+        && data.activityType is string && isValidRouteType(data.activityType)
+        && data.date is string && data.date.size() >= 10 && data.date.size() <= 40
+        && data.distanceKm is number && data.distanceKm >= 0.05 && data.distanceKm <= 500
+        && data.durationSeconds is number && data.durationSeconds >= 10 && data.durationSeconds <= 86400
+        && data.elevationGainM is number && data.elevationGainM >= 0 && data.elevationGainM <= 10000
+        && data.avgHeartRate is number && data.avgHeartRate >= 40 && data.avgHeartRate <= 230
+        && data.avgPaceMinKm is number && data.avgPaceMinKm >= 1 && data.avgPaceMinKm <= 30
+        && data.isPersonalBest is bool
+        && isValidRoutePoints(data.points)
+        && data.createdAt is timestamp;
+    }
+
+    match /users/{userId} {
+      allow get: if isOwner(userId) && isValidId(userId);
+      allow list: if false;
+
+      allow create: if isVerifiedOwner(userId)
+        && isValidId(userId)
+        && isValidUserProfile(incoming(), userId)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+
+      allow update: if isVerifiedOwner(userId)
+        && isValidId(userId)
+        && isValidUserProfile(incoming(), userId)
+        && incoming().id == existing().id
+        && incoming().email == existing().email
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          (
+            existing().onboardingCompleted == false
+            && incoming().onboardingCompleted == true
+            && incoming().diff(existing()).affectedKeys().hasOnly([
+              'goal', 'level', 'age', 'weight', 'height', 'dailyCalorieTarget',
+              'onboardingCompleted', 'updatedAt'
+            ])
+          ) ||
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'name', 'photoURL', 'age', 'weight', 'height', 'goal',
+            'level', 'dailyCalorieTarget', 'updatedAt'
+          ])
+        );
+
+      allow delete: if false;
+
+      match /workouts/{workoutId} {
+        allow get: if isVerifiedOwner(userId) && isValidId(workoutId);
+        allow list: if isVerifiedOwner(userId) && existing().userId == request.auth.uid;
+
+        allow create: if isVerifiedOwner(userId)
+          && isValidId(workoutId)
+          && isValidWorkoutRecord(incoming(), userId, workoutId)
+          && exists(/databases/$(database)/documents/users/$(userId))
+          && incoming().createdAt == request.time;
+
+        allow update: if false;
+
+        allow delete: if isVerifiedOwner(userId)
+          && isValidId(workoutId)
+          && existing().userId == request.auth.uid;
+      }
+
+      match /drafts/{draftId} {
+        allow get: if isVerifiedOwner(userId) && isValidId(draftId);
+        allow list: if isVerifiedOwner(userId) && existing().userId == request.auth.uid;
+
+        allow create: if isVerifiedOwner(userId)
+          && isValidId(draftId)
+          && isValidDraft(incoming(), userId, draftId)
+          && exists(/databases/$(database)/documents/users/$(userId))
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time;
+
+        allow update: if isVerifiedOwner(userId)
+          && isValidId(draftId)
+          && isValidDraft(incoming(), userId, draftId)
+          && incoming().id == existing().id
+          && incoming().userId == existing().userId
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && (
+            (
+              incoming().startedAt == existing().startedAt
+              && incoming().planType == existing().planType
+              && incoming().durationMinutes == existing().durationMinutes
+              && incoming().diff(existing()).affectedKeys().hasOnly([
+                'exercises', 'currentExerciseIndex', 'currentSetNumber', 'updatedAt'
+              ])
+            ) ||
+            incoming().diff(existing()).affectedKeys().hasOnly([
+              'startedAt', 'planType', 'durationMinutes',
+              'exercises', 'currentExerciseIndex', 'currentSetNumber', 'updatedAt'
+            ])
+          );
+
+        allow delete: if isVerifiedOwner(userId)
+          && isValidId(draftId)
+          && existing().userId == request.auth.uid;
+      }
+
+      match /meals/{mealId} {
+        allow get: if isVerifiedOwner(userId) && isValidId(mealId);
+        allow list: if isVerifiedOwner(userId) && existing().userId == request.auth.uid;
+
+        allow create: if isVerifiedOwner(userId)
+          && isValidId(mealId)
+          && isValidMeal(incoming(), userId, mealId)
+          && exists(/databases/$(database)/documents/users/$(userId))
+          && incoming().createdAt == request.time;
+
+        allow update: if false;
+
+        allow delete: if isVerifiedOwner(userId)
+          && isValidId(mealId)
+          && existing().userId == request.auth.uid;
+      }
+
+      match /hydration/{hydrationId} {
+        allow get: if isVerifiedOwner(userId) && isValidId(hydrationId);
+        allow list: if isVerifiedOwner(userId) && existing().userId == request.auth.uid;
+
+        allow create: if isVerifiedOwner(userId)
+          && isValidId(hydrationId)
+          && isValidHydration(incoming(), userId, hydrationId)
+          && exists(/databases/$(database)/documents/users/$(userId))
+          && incoming().updatedAt == request.time;
+
+        allow update: if isVerifiedOwner(userId)
+          && isValidId(hydrationId)
+          && isValidHydration(incoming(), userId, hydrationId)
+          && incoming().id == existing().id
+          && incoming().userId == existing().userId
+          && incoming().dateKey == existing().dateKey
+          && incoming().updatedAt == request.time
+          && incoming().diff(existing()).affectedKeys().hasOnly([
+            'glasses', 'glassMl', 'goalGlasses', 'updatedAt'
+          ]);
+
+        allow delete: if false;
+      }
+
+      match /wearables/{snapshotId} {
+        allow get: if isVerifiedOwner(userId) && isValidId(snapshotId);
+        allow list: if isVerifiedOwner(userId) && existing().userId == request.auth.uid;
+
+        allow create: if isVerifiedOwner(userId)
+          && isValidId(snapshotId)
+          && isValidWearable(incoming(), userId, snapshotId)
+          && exists(/databases/$(database)/documents/users/$(userId))
+          && incoming().syncedAt == request.time;
+
+        allow update: if false;
+
+        allow delete: if isVerifiedOwner(userId)
+          && isValidId(snapshotId)
+          && existing().userId == request.auth.uid;
+      }
+
+      match /routes/{routeId} {
+        allow get: if isVerifiedOwner(userId) && isValidId(routeId);
+        allow list: if isVerifiedOwner(userId) && existing().userId == request.auth.uid;
+
+        allow create: if isVerifiedOwner(userId)
+          && isValidId(routeId)
+          && isValidRoute(incoming(), userId, routeId)
+          && exists(/databases/$(database)/documents/users/$(userId))
+          && incoming().createdAt == request.time;
+
+        allow update: if isVerifiedOwner(userId)
+          && isValidId(routeId)
+          && isValidRoute(incoming(), userId, routeId)
+          && incoming().id == existing().id
+          && incoming().userId == existing().userId
+          && incoming().createdAt == existing().createdAt
+          && incoming().diff(existing()).affectedKeys().hasOnly(['isPersonalBest']);
+
+        allow delete: if isVerifiedOwner(userId)
+          && isValidId(routeId)
+          && existing().userId == request.auth.uid;
+      }
+    }
+  }
+}

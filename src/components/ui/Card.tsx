@@ -1,6 +1,6 @@
 import { CSSProperties, PropsWithChildren } from "react";
 
-type CardTone = "default" | "raised" | "accent";
+type CardTone = "default" | "raised" | "accent" | "volt" | "lavender";
 
 interface CardProps extends PropsWithChildren {
   style?: CSSProperties;
@@ -20,7 +20,6 @@ export const Card = ({
     className={`sl-card sl-card--${tone} ${glow ? "sl-card--glow" : ""} ${className}`.trim()}
     style={style}
   >
-    <div className="sl-card__sheen" aria-hidden="true" />
     {children}
   </div>
 );

@@ -5,55 +5,61 @@ import { AppText } from "@/components/ui/AppText";
 interface StatChipProps {
   label: string;
   value: string;
+  subtitle?: string;
   icon?: ReactNode;
-  tone?: "accent" | "warning" | "success";
+  tone?: "accent" | "lavender" | "warning" | "success";
 }
 
-const toneBackgrounds = {
-  accent: "linear-gradient(180deg, rgba(24, 30, 44, 0.98) 0%, rgba(14, 18, 28, 0.96) 100%)",
-  warning: "linear-gradient(180deg, rgba(55, 35, 20, 0.92) 0%, rgba(24, 18, 14, 0.96) 100%)",
-  success: "linear-gradient(180deg, rgba(19, 39, 28, 0.92) 0%, rgba(14, 21, 18, 0.96) 100%)"
+const toneIconBg = {
+  accent: "var(--accent-soft)",
+  lavender: "var(--lavender-soft)",
+  warning: "var(--warning-soft)",
+  success: "var(--success-soft)"
 };
 
-export const StatChip = ({ label, value, icon, tone = "accent" }: StatChipProps) => (
+export const StatChip = ({
+  label,
+  value,
+  subtitle,
+  icon,
+  tone = "accent"
+}: StatChipProps) => (
   <div
+    className="sl-card"
     style={{
-      flex: 1,
-      minHeight: 156,
-      borderRadius: 22,
-      border: "1px solid var(--border)",
-      padding: 20,
-      gap: 20,
-      position: "relative",
-      overflow: "hidden",
-      display: "flex",
-      flexDirection: "column",
-      justifyContent: "space-between",
-      background: toneBackgrounds[tone],
-      boxShadow: "0 18px 30px rgba(0, 0, 0, 0.28)"
+      gap: 14,
+      justifyContent: "space-between"
     }}
   >
-    <div className="sl-card__sheen" style={{ height: 80 }} aria-hidden="true" />
-    <div style={{ display: "flex", flexDirection: "column", gap: 14 }}>
-      <div
-        style={{
-          width: 46,
-          height: 46,
-          borderRadius: 23,
-          display: "flex",
-          alignItems: "center",
-          justifyContent: "center",
-          backgroundColor: "rgba(255,255,255,0.08)"
-        }}
-      >
-        {icon}
-      </div>
+    <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12 }}>
       <AppText variant="caption" color="var(--text-muted)">
         {label}
       </AppText>
+      {icon ? (
+        <div
+          style={{
+            width: 36,
+            height: 36,
+            borderRadius: 12,
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "center",
+            backgroundColor: toneIconBg[tone]
+          }}
+        >
+          {icon}
+        </div>
+      ) : null}
     </div>
-    <AppText variant="display" weight="bold">
-      {value}
-    </AppText>
+    <div style={{ display: "flex", flexDirection: "column", gap: 4 }}>
+      <AppText variant="display" weight="bold" className="mono-num">
+        {value}
+      </AppText>
+      {subtitle ? (
+        <AppText variant="caption" color="var(--text-faint)">
+          {subtitle}
+        </AppText>
+      ) : null}
+    </div>
   </div>
 );
