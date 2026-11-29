@@ -1,4 +1,4 @@
-import AsyncStorage from "@react-native-async-storage/async-storage";
+import { storage } from "@/lib/storage";
 import { createContext, PropsWithChildren, useEffect, useState } from "react";
 
 import { workoutPlans } from "@/constants/plans";
@@ -130,7 +130,7 @@ export const AppProvider = ({ children }: PropsWithChildren) => {
     if (signedOutUserId) {
       await workoutRepository.clearActiveWorkout(signedOutUserId);
     }
-    await AsyncStorage.removeItem(storageKeys.mockSession);
+    await storage.removeItem(storageKeys.mockSession);
     await loadUserState(null);
   };
 

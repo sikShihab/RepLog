@@ -1,12 +1,9 @@
-import { Ionicons } from "@expo/vector-icons";
-import { Modal, StyleSheet, View } from "react-native";
-import { WebView } from "react-native-webview";
+import { Sparkles } from "lucide-react";
 
 import { AppText } from "@/components/ui/AppText";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { ExerciseTemplate } from "@/types";
-import { colors, radii, spacing } from "@/theme";
 
 interface VideoDemoModalProps {
   exercise: ExerciseTemplate | null;
@@ -14,96 +11,78 @@ interface VideoDemoModalProps {
   onClose: () => void;
 }
 
-export const VideoDemoModal = ({ exercise, visible, onClose }: VideoDemoModalProps) => (
-  <Modal visible={visible} transparent animationType="slide" statusBarTranslucent>
-    <View style={styles.overlay}>
-      <Card style={styles.card}>
-        {exercise ? (
-          <>
-            <View style={styles.header}>
-              <View style={styles.titleWrap}>
-                <AppText variant="title" weight="bold">
-                  {exercise.name}
-                </AppText>
-                <AppText color={colors.textMuted}>{exercise.primaryMuscle}</AppText>
-              </View>
-              <Button label="Close" onPress={onClose} variant="ghost" />
-            </View>
-            <View style={styles.videoFrame}>
-              <WebView source={{ uri: `https://www.youtube.com/embed/${exercise.youtubeId}` }} />
-            </View>
-            <View style={styles.tipBlock}>
-              <View style={styles.tipHeader}>
-                <Ionicons color={colors.accent} name="sparkles" size={18} />
-                <AppText variant="section" weight="bold">
-                  Coaching Tips
-                </AppText>
-              </View>
-              {exercise.tips.map((tip) => (
-                <View key={tip} style={styles.tipRow}>
-                  <View style={styles.tipDot} />
-                  <AppText color={colors.textMuted} style={styles.tipText}>
-                    {tip}
-                  </AppText>
-                </View>
-              ))}
-            </View>
-          </>
-        ) : null}
-      </Card>
-    </View>
-  </Modal>
-);
-
-const styles = StyleSheet.create({
-  overlay: {
-    flex: 1,
-    backgroundColor: colors.overlay,
-    padding: spacing.md,
-    justifyContent: "center"
-  },
-  card: {
-    gap: spacing.md
-  },
-  header: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-    gap: spacing.sm
-  },
-  titleWrap: {
-    flex: 1,
-    gap: spacing.xs
-  },
-  videoFrame: {
-    overflow: "hidden",
-    borderRadius: radii.lg,
-    height: 220,
-    borderWidth: 1,
-    borderColor: colors.border,
-    backgroundColor: colors.background
-  },
-  tipBlock: {
-    gap: spacing.sm
-  },
-  tipHeader: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: spacing.xs
-  },
-  tipRow: {
-    flexDirection: "row",
-    alignItems: "flex-start",
-    gap: 10
-  },
-  tipDot: {
-    width: 6,
-    height: 6,
-    borderRadius: 3,
-    marginTop: 9,
-    backgroundColor: colors.accent
-  },
-  tipText: {
-    flex: 1
+export const VideoDemoModal = ({ exercise, visible, onClose }: VideoDemoModalProps) => {
+  if (!visible || !exercise) {
+    return null;
   }
-});
+
+  return (
+    <div className="sl-modal-overlay" role="dialog" aria-modal="true" aria-label={exercise.name}>
+      <div className="sl-modal-inner">
+        <Card style={{ gap: 20 }}>
+          <div
+            style={{
+              display: "flex",
+              alignItems: "center",
+              justifyContent: "space-between",
+              gap: 16
+            }}
+          >
+            <div style={{ flex: 1, display: "flex", flexDirection: "column", gap: 6 }}>
+              <AppText variant="title" weight="bold">
+                {exercise.name}
+              </AppText>
+              <AppText color="var(--text-muted)">{exercise.primaryMuscle}</AppText>
+            </div>
+            <Button label="Close" onPress={onClose} variant="ghost" compact />
+          </div>
+
+          <div
+            style={{
+              overflow: "hidden",
+              borderRadius: 22,
+              aspectRatio: "16 / 9",
+              width: "100%",
+              border: "1px solid var(--border)",
+              backgroundColor: "var(--bg)"
+            }}
+          >
+            <iframe
+              title={`${exercise.name} demo`}
+              src={`https://www.youtube.com/embed/${exercise.youtubeId}`}
+              style={{ width: "100%", height: "100%", border: 0 }}
+              allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+              allowFullScreen
+            />
+          </div>
+
+          <div style={{ display: "flex", flexDirection: "column", gap: 14 }}>
+            <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
+              <Sparkles size={18} color="var(--accent)" />
+              <AppText variant="section" weight="bold">
+                Coaching Tips
+              </AppText>
+            </div>
+            {exercise.tips.map((tip) => (
+              <div key={tip} style={{ display: "flex", alignItems: "flex-start", gap: 10 }}>
+                <div
+                  style={{
+                    width: 6,
+                    height: 6,
+                    borderRadius: 3,
+                    marginTop: 9,
+                    backgroundColor: "var(--accent)",
+                    flexShrink: 0
+                  }}
+                />
+                <AppText color="var(--text-muted)" style={{ flex: 1 }}>
+                  {tip}
+                </AppText>
+              </div>
+            ))}
+          </div>
+        </Card>
+      </div>
+    </div>
+  );
+};

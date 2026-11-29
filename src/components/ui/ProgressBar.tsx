@@ -1,69 +1,45 @@
-import { useEffect, useRef } from "react";
-import { Animated, StyleSheet, View } from "react-native";
-import { LinearGradient } from "expo-linear-gradient";
-
-import { colors, gradients, radii, shadows } from "@/theme";
-
 interface ProgressBarProps {
   progress: number;
 }
 
 export const ProgressBar = ({ progress }: ProgressBarProps) => {
-  const animatedProgress = useRef(new Animated.Value(0)).current;
   const clamped = Math.max(0, Math.min(progress, 1));
 
-  useEffect(() => {
-    Animated.timing(animatedProgress, {
-      toValue: clamped,
-      duration: 360,
-      useNativeDriver: false
-    }).start();
-  }, [animatedProgress, clamped]);
-
-  const width = animatedProgress.interpolate({
-    inputRange: [0, 1],
-    outputRange: ["0%", "100%"]
-  });
-
   return (
-    <LinearGradient colors={gradients.card} style={styles.track}>
-      <View style={styles.trackInner}>
-        <Animated.View style={[styles.fillWrap, { width }]}> 
-          <LinearGradient colors={gradients.button} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }} style={styles.fill}>
-            <LinearGradient colors={gradients.glassHighlight} style={styles.highlight} pointerEvents="none" />
-          </LinearGradient>
-        </Animated.View>
-      </View>
-    </LinearGradient>
+    <div
+      style={{
+        height: 14,
+        borderRadius: 999,
+        overflow: "hidden",
+        border: "1px solid var(--border)",
+        background: "linear-gradient(180deg, rgba(26, 27, 36, 0.96), rgba(20, 20, 26, 0.94))"
+      }}
+    >
+      <div style={{ width: "100%", height: "100%", backgroundColor: "rgba(255,255,255,0.04)" }}>
+        <div
+          style={{
+            height: "100%",
+            width: `${clamped * 100}%`,
+            borderRadius: 999,
+            background: "linear-gradient(90deg, var(--accent) 0%, var(--accent-strong) 100%)",
+            boxShadow: "0 0 18px rgba(59, 130, 246, 0.36)",
+            position: "relative",
+            overflow: "hidden",
+            transition: "width 0.36s ease"
+          }}
+        >
+          <div
+            style={{
+              position: "absolute",
+              top: 0,
+              left: 0,
+              right: 0,
+              height: 7,
+              background: "linear-gradient(180deg, rgba(255,255,255,0.22), transparent)"
+            }}
+          />
+        </div>
+      </div>
+    </div>
   );
 };
-
-const styles = StyleSheet.create({
-  track: {
-    height: 14,
-    borderRadius: radii.pill,
-    overflow: "hidden",
-    borderWidth: 1,
-    borderColor: colors.border
-  },
-  trackInner: {
-    flex: 1,
-    backgroundColor: "rgba(255,255,255,0.04)"
-  },
-  fillWrap: {
-    height: "100%"
-  },
-  fill: {
-    height: "100%",
-    borderRadius: radii.pill,
-    overflow: "hidden",
-    ...shadows.glow
-  },
-  highlight: {
-    position: "absolute",
-    top: 0,
-    left: 0,
-    right: 0,
-    height: 8
-  }
-});

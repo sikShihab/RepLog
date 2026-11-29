@@ -1,9 +1,4 @@
-import { Image, ImageSourcePropType, StyleSheet, View } from "react-native";
-
 import { AppText } from "@/components/ui/AppText";
-import { colors, radii, shadows, spacing } from "@/theme";
-
-const brandMark = require("../../../assets/images/brand-mark.png") as ImageSourcePropType;
 
 interface BrandLockupProps {
   subtitle?: string;
@@ -18,64 +13,55 @@ export const BrandLockup = ({
   compact = false,
   center = false
 }: BrandLockupProps) => (
-  <View style={[styles.container, center && styles.centered]}>
-    <View style={[styles.markWrap, compact && styles.markWrapCompact]}>
-      <Image source={brandMark} style={[styles.mark, compact && styles.markCompact]} />
-    </View>
-    <View style={[styles.copy, center && styles.centered]}>
-      <AppText variant={compact ? "title" : "display"} weight="bold" style={center && styles.textCenter}>
+  <div
+    style={{
+      display: "flex",
+      flexDirection: center ? "column" : "row",
+      alignItems: "center",
+      gap: 20,
+      textAlign: center ? "center" : "left"
+    }}
+  >
+    <div
+      style={{
+        width: compact ? 68 : 92,
+        height: compact ? 68 : 92,
+        borderRadius: compact ? 20 : 24,
+        backgroundColor: "var(--surface-top)",
+        display: "flex",
+        alignItems: "center",
+        justifyContent: "center",
+        border: "1px solid var(--border)",
+        boxShadow: "0 18px 30px rgba(0, 0, 0, 0.28)",
+        flexShrink: 0
+      }}
+    >
+      <img
+        src="/assets/images/brand-mark.png"
+        alt="SetLog"
+        style={{
+          width: compact ? 52 : 72,
+          height: compact ? 52 : 72,
+          objectFit: "contain"
+        }}
+      />
+    </div>
+    <div
+      style={{
+        flex: 1,
+        display: "flex",
+        flexDirection: "column",
+        alignItems: center ? "center" : "flex-start",
+        gap: 4
+      }}
+    >
+      <AppText variant={compact ? "title" : "display"} weight="bold">
         SetLog
       </AppText>
-      <AppText variant={compact ? "label" : "section"} weight="bold" color={colors.accent} style={center && styles.textCenter}>
+      <AppText variant={compact ? "label" : "section"} weight="bold" color="var(--accent)">
         {subtitle}
       </AppText>
-      <AppText color={colors.textMuted} style={center && styles.textCenter}>
-        {caption}
-      </AppText>
-    </View>
-  </View>
+      <AppText color="var(--text-muted)">{caption}</AppText>
+    </div>
+  </div>
 );
-
-const styles = StyleSheet.create({
-  container: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: spacing.md
-  },
-  centered: {
-    alignItems: "center"
-  },
-  markWrap: {
-    width: 92,
-    height: 92,
-    borderRadius: radii.xl,
-    backgroundColor: colors.surfaceTop,
-    alignItems: "center",
-    justifyContent: "center",
-    borderWidth: 1,
-    borderColor: colors.border,
-    ...shadows.soft
-  },
-  markWrapCompact: {
-    width: 68,
-    height: 68,
-    borderRadius: radii.md
-  },
-  mark: {
-    width: 72,
-    height: 72,
-    resizeMode: "contain"
-  },
-  markCompact: {
-    width: 52,
-    height: 52
-  },
-  copy: {
-    flex: 1,
-    gap: 4
-  },
-  textCenter: {
-    textAlign: "center"
-  }
-});
-

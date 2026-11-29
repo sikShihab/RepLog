@@ -1,32 +1,36 @@
-import { useState } from "react";
-import { StyleSheet, TextInput, TextInputProps, View } from "react-native";
-import { LinearGradient } from "expo-linear-gradient";
+import { InputHTMLAttributes, useState } from "react";
 
 import { AppText } from "@/components/ui/AppText";
-import { colors, gradients, radii, shadows, spacing } from "@/theme";
 
-interface InputProps extends TextInputProps {
+interface InputProps extends Omit<InputHTMLAttributes<HTMLInputElement>, "onChange"> {
   label: string;
+  value: string;
+  onChangeText: (value: string) => void;
 }
 
-export const Input = ({ label, style, onBlur, onFocus, ...rest }: InputProps) => {
+export const Input = ({
+  label,
+  value,
+  onChangeText,
+  onFocus,
+  onBlur,
+  style,
+  ...rest
+}: InputProps) => {
   const [focused, setFocused] = useState(false);
 
   return (
-    <View style={styles.wrapper}>
-      <AppText variant="caption" weight="medium" color={colors.textMuted}>
+    <label className="sl-input-wrap">
+      <AppText variant="caption" weight="medium" color="var(--text-muted)">
         {label}
       </AppText>
-      <LinearGradient
-        colors={focused ? gradients.cardRaised : gradients.card}
-        start={{ x: 0, y: 0 }}
-        end={{ x: 1, y: 1 }}
-        style={[styles.shell, focused && styles.shellFocused]}
-      >
-        <TextInput
+      <div className={`sl-input-shell ${focused ? "sl-input-shell--focused" : ""}`}>
+        <input
           {...rest}
-          placeholderTextColor={colors.textFaint}
-          style={[styles.input, style]}
+          value={value}
+          onChange={(e) => onChangeText(e.target.value)}
+          className="sl-input"
+          style={style}
           onFocus={(event) => {
             setFocused(true);
             onFocus?.(event);
@@ -36,32 +40,7 @@ export const Input = ({ label, style, onBlur, onFocus, ...rest }: InputProps) =>
             onBlur?.(event);
           }}
         />
-      </LinearGradient>
-    </View>
+      </div>
+    </label>
   );
 };
-
-const styles = StyleSheet.create({
-  wrapper: {
-    gap: spacing.sm
-  },
-  shell: {
-    minHeight: 60,
-    borderRadius: radii.md,
-    borderWidth: 1,
-    borderColor: colors.border,
-    justifyContent: "center",
-    overflow: "hidden"
-  },
-  shellFocused: {
-    borderColor: colors.accent,
-    ...shadows.glow
-  },
-  input: {
-    minHeight: 60,
-    color: colors.text,
-    paddingHorizontal: spacing.md,
-    fontFamily: "Manrope_500Medium",
-    backgroundColor: colors.surfaceInteractive
-  }
-});

@@ -1,12 +1,9 @@
-import { Ionicons } from "@expo/vector-icons";
-import { StyleSheet, View } from "react-native";
-import { LinearGradient } from "expo-linear-gradient";
+import { Dumbbell } from "lucide-react";
 
 import { AppText } from "@/components/ui/AppText";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { WorkoutPlanType } from "@/types";
-import { colors, gradients, radii, shadows, spacing } from "@/theme";
 
 interface WorkoutHeroCardProps {
   title: WorkoutPlanType;
@@ -25,103 +22,89 @@ export const WorkoutHeroCard = ({
   buttonLabel,
   onPress
 }: WorkoutHeroCardProps) => (
-  <Card style={styles.card} tone="accent" glow>
-    <LinearGradient colors={gradients.accentHalo} style={styles.glow} pointerEvents="none" />
+  <Card tone="accent" glow style={{ gap: 20 }}>
+    <div
+      className="halo-orb"
+      style={{ top: -60, right: -40, width: 220, height: 220 }}
+      aria-hidden="true"
+    />
 
-    <View style={styles.header}>
-      <View style={styles.eyebrowWrap}>
-        <AppText variant="caption" weight="bold" color={colors.accent}>
-          TODAY'S WORKOUT
+    <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+      <div
+        style={{
+          padding: "10px 16px",
+          borderRadius: 999,
+          backgroundColor: "rgba(255, 255, 255, 0.04)"
+        }}
+      >
+        <AppText variant="caption" weight="bold" color="var(--accent)">
+          TODAY&apos;S WORKOUT
         </AppText>
-      </View>
-      <LinearGradient colors={gradients.buttonSoft} style={styles.iconWrap}>
-        <Ionicons color={colors.accent} name="barbell-outline" size={18} />
-      </LinearGradient>
-    </View>
+      </div>
+      <div
+        style={{
+          width: 44,
+          height: 44,
+          borderRadius: 22,
+          display: "flex",
+          alignItems: "center",
+          justifyContent: "center",
+          background: "linear-gradient(135deg, rgba(56, 189, 248, 0.22), rgba(59, 130, 246, 0.12))",
+          border: "1px solid var(--border)"
+        }}
+      >
+        <Dumbbell size={18} color="var(--accent)" />
+      </div>
+    </div>
 
-    <View style={styles.titleBlock}>
+    <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
       <AppText variant="display" weight="bold">
         {title} Day
       </AppText>
-      <AppText color={colors.textMuted}>{subtitle}</AppText>
-    </View>
+      <AppText color="var(--text-muted)">{subtitle}</AppText>
+    </div>
 
-    <View style={styles.metaRow}>
-      <LinearGradient colors={gradients.cardRaised} style={styles.metaItem}>
-        <AppText variant="caption" color={colors.textMuted}>
+    <div style={{ display: "flex", gap: 16 }}>
+      <div
+        style={{
+          flex: 1,
+          display: "flex",
+          flexDirection: "column",
+          gap: 10,
+          padding: 16,
+          borderRadius: 20,
+          border: "1px solid var(--border)",
+          background: "linear-gradient(180deg, rgba(31, 35, 49, 0.98), rgba(20, 23, 34, 0.96))"
+        }}
+      >
+        <AppText variant="caption" color="var(--text-muted)">
           Duration
         </AppText>
         <AppText variant="title" weight="bold">
           {duration} min
         </AppText>
-      </LinearGradient>
-      <LinearGradient colors={gradients.cardRaised} style={styles.metaItem}>
-        <AppText variant="caption" color={colors.textMuted}>
+      </div>
+      <div
+        style={{
+          flex: 1,
+          display: "flex",
+          flexDirection: "column",
+          gap: 10,
+          padding: 16,
+          borderRadius: 20,
+          border: "1px solid var(--border)",
+          background: "linear-gradient(180deg, rgba(31, 35, 49, 0.98), rgba(20, 23, 34, 0.96))"
+        }}
+      >
+        <AppText variant="caption" color="var(--text-muted)">
           Exercises
         </AppText>
         <AppText variant="title" weight="bold">
           {exercises}
         </AppText>
-      </LinearGradient>
-    </View>
+      </div>
+    </div>
 
-    <View style={styles.buttonGlow}>
-      <Button label={buttonLabel} onPress={onPress} />
-    </View>
+    <Button label={buttonLabel} onPress={onPress} />
   </Card>
 );
-
-const styles = StyleSheet.create({
-  card: {
-    gap: spacing.md,
-    overflow: "hidden"
-  },
-  glow: {
-    position: "absolute",
-    top: -60,
-    right: -40,
-    width: 220,
-    height: 220,
-    borderRadius: 110
-  },
-  header: {
-    flexDirection: "row",
-    justifyContent: "space-between",
-    alignItems: "center"
-  },
-  eyebrowWrap: {
-    paddingHorizontal: spacing.sm,
-    paddingVertical: 10,
-    borderRadius: radii.pill,
-    backgroundColor: "rgba(255,255,255,0.04)"
-  },
-  iconWrap: {
-    width: 44,
-    height: 44,
-    borderRadius: 22,
-    alignItems: "center",
-    justifyContent: "center",
-    borderWidth: 1,
-    borderColor: colors.border
-  },
-  titleBlock: {
-    gap: spacing.sm
-  },
-  metaRow: {
-    flexDirection: "row",
-    gap: spacing.sm
-  },
-  metaItem: {
-    flex: 1,
-    gap: spacing.sm,
-    padding: spacing.sm,
-    borderRadius: radii.md,
-    borderWidth: 1,
-    borderColor: colors.border,
-    overflow: "hidden"
-  },
-  buttonGlow: {
-    borderRadius: radii.md,
-    ...shadows.glow
-  }
-});

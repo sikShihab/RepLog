@@ -1,4 +1,4 @@
-import AsyncStorage from "@react-native-async-storage/async-storage";
+import { storage } from "@/lib/storage";
 
 import { supabase, isSupabaseConfigured } from "@/lib/supabase";
 import { ActiveWorkoutDraft, WorkoutRecord } from "@/types";
@@ -16,12 +16,12 @@ interface WorkoutRow {
 }
 
 const readHistory = async (): Promise<WorkoutRecord[]> => {
-  const raw = await AsyncStorage.getItem(storageKeys.workoutHistory);
+  const raw = await storage.getItem(storageKeys.workoutHistory);
   return raw ? (JSON.parse(raw) as WorkoutRecord[]) : [];
 };
 
 const writeHistory = async (history: WorkoutRecord[]) => {
-  await AsyncStorage.setItem(storageKeys.workoutHistory, JSON.stringify(history));
+  await storage.setItem(storageKeys.workoutHistory, JSON.stringify(history));
 };
 
 const fromWorkoutRow = (row: WorkoutRow): WorkoutRecord => ({
@@ -87,18 +87,18 @@ export const workoutRepository = {
   },
 
   async getActiveWorkout(userId: string): Promise<ActiveWorkoutDraft | null> {
-    const raw = await AsyncStorage.getItem(`${storageKeys.activeWorkout}.${userId}`);
+    const raw = await storage.getItem(`${storageKeys.activeWorkout}.${userId}`);
     return raw ? (JSON.parse(raw) as ActiveWorkoutDraft) : null;
   },
 
   async saveActiveWorkout(draft: ActiveWorkoutDraft) {
-    await AsyncStorage.setItem(
+    await storage.setItem(
       `${storageKeys.activeWorkout}.${draft.userId}`,
       JSON.stringify(draft)
     );
   },
 
   async clearActiveWorkout(userId: string) {
-    await AsyncStorage.removeItem(`${storageKeys.activeWorkout}.${userId}`);
+    await storage.removeItem(`${storageKeys.activeWorkout}.${userId}`);
   }
 };

@@ -3,47 +3,42 @@
 Track Every Rep
 Never lose your progress.
 
-SetLog is a premium-styled Expo + React Native app for gym users who want structure, fast workout logging, and clear progress tracking without relying on a personal trainer.
+SetLog is a Vite + React + TypeScript web app for gym users who want structure, fast workout logging, and clear progress tracking without relying on a personal trainer.
 
 ## Features
 
-- Email/password authentication with Supabase Auth or a local fallback when Supabase is not configured
+- Email/password authentication with Supabase Auth or a local `localStorage` fallback when Supabase is not configured
 - Fast onboarding for goal and experience level
 - Bottom-tab app shell with Home, Workout, Progress, and Profile
 - Prebuilt Push, Pull, Legs, and Full Body plans with YouTube demo embeds
 - Live workout session logging with active-set focus, rest timer modal, auto-save, and resume support
-- Progress dashboard with history, volume stats, PR count, and a lightweight line chart
+- Progress dashboard with history, volume stats, PR count, and an interactive SVG weight progression chart
 - Streak tracking and smart progression messaging
-- Premium dark UI system, rounded cards, neon accent styling, and tactile button interactions
+- Dark UI system, rounded cards, accent gradient styling, and tactile button interactions
 
 ## Tech Stack
 
-- Expo + React Native + TypeScript
-- Expo Router
-- Supabase Auth
-- Supabase Postgres
-- AsyncStorage for local fallback, caching, and workout resume state
-- react-native-gifted-charts for progress charts
-- react-native-webview for exercise demo embeds
+- Vite + React + TypeScript
+- Lucide React icons
+- Supabase Auth & Postgres (optional, with automatic `localStorage` fallback)
 
 ## Project Structure
 
-- `app/`: route-based screens and navigation shell
-- `src/components/`: reusable UI, chart, and workout components
+- `src/pages/`: Welcome, Auth, Onboarding, Home, Workout, Progress, and Profile views
+- `src/components/`: reusable UI, SVG chart, layout, and workout components
 - `src/constants/`: plans and branded copy
 - `src/context/`: app state provider
-- `src/lib/`: Supabase bootstrap and repositories
-- `src/theme/`: colors, spacing, radius, and shadow tokens
+- `src/lib/`: Supabase bootstrap, browser storage adapter, and repositories
+- `src/styles/`: dark theme tokens and animations
 - `src/types/`: shared data contracts
-- `src/utils/`: progression, streak, and date helpers
+- `src/utils/`: progression, streak, haptics, and date helpers
 
 ## Supabase Setup
 
 1. Copy `.env.example` to `.env`.
-2. Fill in your Supabase project URL and anon key.
+2. Fill in `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY`.
 3. In Supabase SQL Editor, run the schema below.
 4. In Supabase Auth, enable the Email provider.
-5. For the easiest local dev flow, disable email confirmation in Auth > Providers > Email.
 
 ### SQL Schema
 
@@ -106,11 +101,11 @@ with check (auth.uid() = user_id);
 
 ## Run
 
-Install dependencies, then start Expo:
+Install dependencies, then start the dev server on port 3000:
 
 ```bash
 npm install
-npm run start
+npm run dev
 ```
 
-If Supabase variables are not set, SetLog falls back to local AsyncStorage so you can still preview the app instantly.
+If Supabase variables are not set, SetLog falls back to `localStorage` so you can still preview and use the app instantly.

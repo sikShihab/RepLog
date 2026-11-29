@@ -1,4 +1,4 @@
-import AsyncStorage from "@react-native-async-storage/async-storage";
+import { storage } from "@/lib/storage";
 
 import { supabase, isSupabaseConfigured } from "@/lib/supabase";
 import { AppUser, SignUpPayload, UserProfile } from "@/types";
@@ -78,13 +78,13 @@ export const authRepository = {
       };
     }
 
-    const value = await AsyncStorage.getItem(storageKeys.mockSession);
+    const value = await storage.getItem(storageKeys.mockSession);
     if (!value) {
       return null;
     }
 
     const session = JSON.parse(value) as MockAuthData;
-    const profileValue = await AsyncStorage.getItem(storageKeys.mockProfile);
+    const profileValue = await storage.getItem(storageKeys.mockProfile);
     const profile = profileValue ? (JSON.parse(profileValue) as UserProfile) : null;
 
     return {
@@ -110,7 +110,7 @@ export const authRepository = {
       };
     }
 
-    const stored = await AsyncStorage.getItem(storageKeys.mockAccount);
+    const stored = await storage.getItem(storageKeys.mockAccount);
     if (!stored) {
       throw new Error("No local account found. Create one first.");
     }
@@ -120,7 +120,7 @@ export const authRepository = {
       throw new Error("Incorrect email or password.");
     }
 
-    await AsyncStorage.setItem(storageKeys.mockSession, JSON.stringify(account));
+    await storage.setItem(storageKeys.mockSession, JSON.stringify(account));
 
     return {
       id: account.userId,
@@ -159,9 +159,9 @@ export const authRepository = {
       userId
     } satisfies MockAuthData;
 
-    await AsyncStorage.setItem(storageKeys.mockAccount, JSON.stringify(account));
-    await AsyncStorage.setItem(storageKeys.mockSession, JSON.stringify(account));
-    await AsyncStorage.setItem(
+    await storage.setItem(storageKeys.mockAccount, JSON.stringify(account));
+    await storage.setItem(storageKeys.mockSession, JSON.stringify(account));
+    await storage.setItem(
       storageKeys.mockProfile,
       JSON.stringify(buildProfile(payload, userId))
     );
@@ -182,7 +182,7 @@ export const authRepository = {
       return;
     }
 
-    await AsyncStorage.removeItem(storageKeys.mockSession);
+    await storage.removeItem(storageKeys.mockSession);
   },
 
   async getProfile(userId: string): Promise<UserProfile | null> {
@@ -200,16 +200,16 @@ export const authRepository = {
 
         const profile = data ? toProfile(data as ProfileRow) : null;
         if (profile) {
-          await AsyncStorage.setItem(storageKeys.mockProfile, JSON.stringify(profile));
+          await storage.setItem(storageKeys.mockProfile, JSON.stringify(profile));
         }
         return profile;
       } catch {
-        const cached = await AsyncStorage.getItem(storageKeys.mockProfile);
+        const cached = await storage.getItem(storageKeys.mockProfile);
         return cached ? (JSON.parse(cached) as UserProfile) : null;
       }
     }
 
-    const stored = await AsyncStorage.getItem(storageKeys.mockProfile);
+    const stored = await storage.getItem(storageKeys.mockProfile);
     return stored ? (JSON.parse(stored) as UserProfile) : null;
   },
 
@@ -221,6 +221,6 @@ export const authRepository = {
       }
     }
 
-    await AsyncStorage.setItem(storageKeys.mockProfile, JSON.stringify(profile));
+    await storage.setItem(storageKeys.mockProfile, JSON.stringify(profile));
   }
 };

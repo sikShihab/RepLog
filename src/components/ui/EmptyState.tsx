@@ -1,8 +1,5 @@
-import { StyleSheet, View } from "react-native";
-
 import { AppText } from "@/components/ui/AppText";
 import { Button } from "@/components/ui/Button";
-import { colors, spacing } from "@/theme";
 
 interface EmptyStateProps {
   title: string;
@@ -12,25 +9,26 @@ interface EmptyStateProps {
 }
 
 export const EmptyState = ({ title, body, actionLabel, onAction }: EmptyStateProps) => (
-  <View style={styles.container}>
-    <AppText variant="title" weight="bold" style={styles.center}>
+  <div
+    style={{
+      padding: "32px 0",
+      gap: 20,
+      display: "flex",
+      flexDirection: "column",
+      alignItems: "center",
+      textAlign: "center"
+    }}
+  >
+    <AppText variant="title" weight="bold" style={{ maxWidth: 320 }}>
       {title}
     </AppText>
-    <AppText color={colors.textMuted} style={styles.center}>
+    <AppText color="var(--text-muted)" style={{ maxWidth: 320 }}>
       {body}
     </AppText>
-    {actionLabel && onAction ? <Button label={actionLabel} onPress={onAction} /> : null}
-  </View>
+    {actionLabel && onAction ? (
+      <div style={{ width: "100%", maxWidth: 260 }}>
+        <Button label={actionLabel} onPress={onAction} />
+      </div>
+    ) : null}
+  </div>
 );
-
-const styles = StyleSheet.create({
-  container: {
-    paddingVertical: spacing.xxl,
-    gap: spacing.md,
-    alignItems: "center"
-  },
-  center: {
-    textAlign: "center",
-    maxWidth: 320
-  }
-});
