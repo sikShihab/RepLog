@@ -4,11 +4,14 @@ import { ChangeEvent, useEffect, useRef, useState } from "react";
 import { AppText } from "@/components/ui/AppText";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
+import { useApp } from "@/hooks/useApp";
 import { audioCoach, MusicSourceMode } from "@/utils/audioCoach";
 import { hapticPresets } from "@/utils/haptics";
 
 export const AudioDuckingDock = () => {
+  const { spotifyStatus, connectSpotify } = useApp();
   const [state, setState] = useState(() => audioCoach.getState());
+  const [spotifyNote, setSpotifyNote] = useState<string | null>(null);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
 
   useEffect(() => {
@@ -27,9 +30,16 @@ export const AudioDuckingDock = () => {
 
   const modes: Array<{ id: MusicSourceMode; label: string }> = [
     { id: "workout_mix", label: "128 BPM Mix" },
-    { id: "spotify", label: "Spotify" },
+    { id: "spotify", label: spotifyStatus.connected ? "Spotify · Live" : "Spotify" },
     { id: "apple_music", label: "Apple Music" }
   ];
+
+  const subtitleText =
+    state.mode === "spotify" && spotifyStatus.connected && spotifyStatus.nowPlaying?.track
+      ? `${spotifyStatus.nowPlaying.track.trackName} — ${spotifyStatus.nowPlaying.track.artistName}`
+      : state.mode === "spotify" && spotifyStatus.connected
+        ? `Spotify Connected (${spotifyStatus.displayName || "Athlete"})`
+        : state.trackTitle;
 
   return (
     <Card
@@ -86,7 +96,7 @@ export const AudioDuckingDock = () => {
               </span>
             </div>
             <AppText variant="caption" color="var(--text-muted)">
-              {state.trackTitle}
+              {subtitleText}
             </AppText>
           </div>
         </div>
@@ -161,6 +171,21 @@ export const AudioDuckingDock = () => {
             <span>Own Track</span>
           </button>
 
+          {state.mode === "spotify" && !spotifyStatus.connected ? (
+            <button
+              type="button"
+              onClick={async () => {
+                setSpotifyNote(null);
+                const res = await connectSpotify();
+                if (!res.ok && res.message) setSpotifyNote(res.message);
+              }}
+              className="sl-filter-chip"
+              style={{ color: "#1ED760", borderColor: "rgba(30, 215, 96, 0.45)" }}
+            >
+              Connect Spotify Account
+            </button>
+          ) : null}
+
           {state.mode === "spotify" ? (
             <a
               href="https://open.spotify.com"
@@ -214,6 +239,12 @@ export const AudioDuckingDock = () => {
           />
         </label>
       </div>
+
+      {spotifyNote ? (
+        <AppText variant="caption" color="var(--warning)">
+          {spotifyNote}
+        </AppText>
+      ) : null}
     </Card>
   );
 };

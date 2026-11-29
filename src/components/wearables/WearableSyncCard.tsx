@@ -17,6 +17,7 @@ import { Card } from "@/components/ui/Card";
 import { useApp } from "@/hooks/useApp";
 import { WearableProvider } from "@/types";
 import { hapticPresets } from "@/utils/haptics";
+import { parseHealthConnectorPayload } from "@/utils/healthConnectors";
 import { connectBleHeartRate, providerLabels } from "@/utils/wearableAdapt";
 
 interface WearableSyncCardProps {
@@ -157,34 +158,28 @@ export const WearableSyncCard = ({ compact = false }: WearableSyncCardProps) => 
     setErrorMsg(null);
     try {
       const text = await file.text();
-      const data = JSON.parse(text) as Record<string, unknown>;
-      const nextSleep = Math.max(1, Math.min(16, Number(data.sleepHours ?? data.sleep ?? 7)));
-      const nextStress = Math.max(0, Math.min(100, Number(data.stressLevel ?? data.stress ?? 40)));
-      const nextHrv = Math.max(10, Math.min(200, Number(data.hrvMs ?? data.hrv ?? 58)));
-      const nextRhr = Math.max(35, Math.min(130, Number(data.restingHr ?? data.rhr ?? 58)));
-      const nextHr = Math.max(35, Math.min(220, Number(data.heartRateBpm ?? data.hr ?? 72)));
-      const providerRaw = String(data.provider ?? "apple_health");
-      const provider: WearableProvider =
-        providerRaw === "garmin" || providerRaw === "health_connect"
-          ? providerRaw
-          : "apple_health";
+      const parsed = parseHealthConnectorPayload(text);
 
-      setSleepHours(nextSleep);
-      setStressLevel(nextStress);
-      setHrvMs(nextHrv);
-      setRestingHr(nextRhr);
+      setSleepHours(parsed.sleepHours);
+      setStressLevel(parsed.stressLevel);
+      setHrvMs(parsed.hrvMs);
+      setRestingHr(parsed.restingHr);
 
       await syncWearable({
-        provider,
-        heartRateBpm: nextHr,
-        restingHr: nextRhr,
-        sleepHours: nextSleep,
-        stressLevel: nextStress,
-        hrvMs: nextHrv
+        provider: parsed.provider,
+        heartRateBpm: parsed.heartRateBpm,
+        restingHr: parsed.restingHr,
+        sleepHours: parsed.sleepHours,
+        stressLevel: parsed.stressLevel,
+        hrvMs: parsed.hrvMs
       });
       hapticPresets.swipeComplete();
-    } catch {
-      setErrorMsg("Import failed. Provide JSON with sleepHours, stressLevel, hrvMs, restingHr.");
+    } catch (err) {
+      setErrorMsg(
+        err instanceof Error
+          ? err.message
+          : "Import failed. Provide Apple Health export.xml or JSON with sleepHours, stressLevel, hrvMs, restingHr."
+      );
     }
   };
 
@@ -437,7 +432,7 @@ export const WearableSyncCard = ({ compact = false }: WearableSyncCardProps) => 
         <input
           ref={jsonInputRef}
           type="file"
-          accept=".json,application/json"
+          accept=".json,.xml,application/json,text/xml"
           onChange={handleImportJson}
           style={{ display: "none" }}
         />
@@ -448,7 +443,7 @@ export const WearableSyncCard = ({ compact = false }: WearableSyncCardProps) => 
           style={{ display: "inline-flex", alignItems: "center", gap: 6 }}
         >
           <Upload size={13} />
-          <span>Import JSON</span>
+          <span>Import XML / JSON</span>
         </button>
       </div>
 

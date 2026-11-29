@@ -1,6 +1,7 @@
 import { GoogleGenAI, Type } from "@google/genai";
 import express from "express";
 import fs from "node:fs";
+import crypto from "node:crypto";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -16,6 +17,43 @@ const ALLOWED_MIME_TYPES = new Set([
   "image/heif"
 ]);
 
+function parseCookies(cookieHeader?: string): Record<string, string> {
+  if (!cookieHeader) return {};
+  const result: Record<string, string> = {};
+  for (const part of cookieHeader.split(";")) {
+    const eqIndex = part.indexOf("=");
+    if (eqIndex <= 0) continue;
+    const key = part.slice(0, eqIndex).trim();
+    const val = part.slice(eqIndex + 1).trim();
+    try {
+      result[key] = decodeURIComponent(val);
+    } catch {
+      result[key] = val;
+    }
+  }
+  return result;
+}
+
+function getAppBaseUrl(req: express.Request): string {
+  const configured = process.env.APP_URL?.trim();
+  if (configured) {
+    return configured.replace(/\/+$/, "");
+  }
+  const proto = req.get("x-forwarded-proto") || req.protocol || "https";
+  const host = req.get("x-forwarded-host") || req.get("host") || `localhost:${PORT}`;
+  return `${proto}://${host}`;
+}
+
+function getSpotifyRedirectUrls(req: express.Request): string[] {
+  const base = getAppBaseUrl(req);
+  const urls = new Set<string>([`${base}/auth/spotify/callback`]);
+  const shared = process.env.SHARED_APP_URL?.trim();
+  if (shared) {
+    urls.add(`${shared.replace(/\/+$/, "")}/auth/spotify/callback`);
+  }
+  return Array.from(urls);
+}
+
 function createGeminiClient(apiKey: string) {
   return new GoogleGenAI({
     apiKey,
@@ -29,7 +67,308 @@ function createGeminiClient(apiKey: string) {
 
 async function startServer() {
   const app = express();
+  app.set("trust proxy", true);
   app.use(express.json({ limit: "12mb" }));
+
+  app.get("/api/maps-config", (_req, res) => {
+    const apiKey =
+      process.env.VITE_GOOGLE_MAPS_API_KEY ||
+      process.env.GOOGLE_MAPS_API_KEY ||
+      process.env.MAPS_API_KEY ||
+      "";
+    res.json({
+      apiKey: apiKey.trim(),
+      configured: Boolean(apiKey.trim())
+    });
+  });
+
+  app.get("/api/spotify/status", async (req, res) => {
+    const clientId = process.env.SPOTIFY_CLIENT_ID?.trim();
+    const clientSecret = process.env.SPOTIFY_CLIENT_SECRET?.trim();
+    const configured = Boolean(clientId && clientSecret);
+    const cookies = parseCookies(req.headers.cookie);
+    const accessToken = cookies.spotify_token;
+    const redirectUrls = getSpotifyRedirectUrls(req);
+
+    if (!accessToken) {
+      res.json({
+        configured,
+        connected: false,
+        redirectUrls
+      });
+      return;
+    }
+
+    try {
+      const meRes = await fetch("https://api.spotify.com/v1/me", {
+        headers: { Authorization: `Bearer ${accessToken}` }
+      });
+      if (!meRes.ok) {
+        res.json({
+          configured,
+          connected: false,
+          redirectUrls
+        });
+        return;
+      }
+      const me = (await meRes.json()) as {
+        id?: string;
+        display_name?: string;
+        product?: string;
+      };
+      res.json({
+        configured,
+        connected: true,
+        displayName: me.display_name || me.id || "Spotify Athlete",
+        product: me.product || "free",
+        redirectUrls
+      });
+    } catch {
+      res.json({
+        configured,
+        connected: false,
+        redirectUrls
+      });
+    }
+  });
+
+  app.get("/api/spotify/auth-url", (req, res) => {
+    const clientId = process.env.SPOTIFY_CLIENT_ID?.trim();
+    const clientSecret = process.env.SPOTIFY_CLIENT_SECRET?.trim();
+    const redirectUrls = getSpotifyRedirectUrls(req);
+
+    if (!clientId || !clientSecret) {
+      res.json({
+        configured: false,
+        redirectUrls,
+        message: "Add SPOTIFY_CLIENT_ID and SPOTIFY_CLIENT_SECRET in Settings > Secrets to enable Spotify OAuth."
+      });
+      return;
+    }
+
+    const baseUrl = getAppBaseUrl(req);
+    const redirectUri = `${baseUrl}/auth/spotify/callback`;
+    const state = crypto.randomBytes(16).toString("hex");
+
+    res.cookie("spotify_oauth_state", state, {
+      httpOnly: true,
+      secure: true,
+      sameSite: "none",
+      path: "/",
+      maxAge: 10 * 60 * 1000
+    });
+
+    const params = new URLSearchParams({
+      response_type: "code",
+      client_id: clientId,
+      scope:
+        "user-read-playback-state user-modify-playback-state user-read-currently-playing user-read-recently-played user-read-private",
+      redirect_uri: redirectUri,
+      state,
+      show_dialog: "true"
+    });
+
+    res.json({
+      configured: true,
+      url: `https://accounts.spotify.com/authorize?${params.toString()}`,
+      redirectUrls
+    });
+  });
+
+  app.get(["/auth/spotify/callback", "/auth/spotify/callback/"], async (req, res) => {
+    const code = typeof req.query.code === "string" ? req.query.code : "";
+    const state = typeof req.query.state === "string" ? req.query.state : "";
+    const oauthError = typeof req.query.error === "string" ? req.query.error : "";
+    const cookies = parseCookies(req.headers.cookie);
+
+    const renderPopupResult = (ok: boolean, message: string) => {
+      const payload = JSON.stringify(
+        ok
+          ? { type: "OAUTH_AUTH_SUCCESS", provider: "spotify" }
+          : { type: "OAUTH_AUTH_ERROR", provider: "spotify", error: message }
+      );
+      res.setHeader("Content-Type", "text/html; charset=utf-8");
+      res.send(`<!doctype html>
+<html>
+  <head><title>Spotify Connection</title></head>
+  <body style="background:#060709;color:#f8fafc;font-family:sans-serif;display:flex;align-items:center;justify-content:center;min-height:100vh;margin:0;padding:24px;text-align:center;">
+    <div>
+      <h2 style="color:#d8f255;margin-bottom:8px;">${ok ? "Spotify Connected" : "Spotify Connection Failed"}</h2>
+      <p style="opacity:0.75;font-size:14px;">${message}</p>
+      <script>
+        try {
+          if (window.opener) {
+            window.opener.postMessage(${payload}, "*");
+          }
+        } catch (e) {}
+        setTimeout(function () { window.close(); }, 350);
+      </script>
+    </div>
+  </body>
+</html>`);
+    };
+
+    if (oauthError || !code) {
+      renderPopupResult(false, oauthError || "Authorization canceled.");
+      return;
+    }
+
+    if (cookies.spotify_oauth_state && state !== cookies.spotify_oauth_state) {
+      renderPopupResult(false, "State verification failed.");
+      return;
+    }
+
+    const clientId = process.env.SPOTIFY_CLIENT_ID?.trim();
+    const clientSecret = process.env.SPOTIFY_CLIENT_SECRET?.trim();
+    if (!clientId || !clientSecret) {
+      renderPopupResult(false, "Spotify credentials are not configured on the server.");
+      return;
+    }
+
+    try {
+      const redirectUri = `${getAppBaseUrl(req)}/auth/spotify/callback`;
+      const basicAuth = Buffer.from(`${clientId}:${clientSecret}`).toString("base64");
+      const tokenRes = await fetch("https://accounts.spotify.com/api/token", {
+        method: "POST",
+        headers: {
+          Authorization: `Basic ${basicAuth}`,
+          "Content-Type": "application/x-www-form-urlencoded"
+        },
+        body: new URLSearchParams({
+          grant_type: "authorization_code",
+          code,
+          redirect_uri: redirectUri
+        }).toString()
+      });
+
+      const tokenJson = (await tokenRes.json()) as {
+        access_token?: string;
+        refresh_token?: string;
+        expires_in?: number;
+        error_description?: string;
+      };
+
+      if (!tokenRes.ok || !tokenJson.access_token) {
+        renderPopupResult(false, tokenJson.error_description || "Token exchange failed.");
+        return;
+      }
+
+      const maxAgeMs = Math.max(300, Number(tokenJson.expires_in) || 3600) * 1000;
+      res.cookie("spotify_token", tokenJson.access_token, {
+        httpOnly: true,
+        secure: true,
+        sameSite: "none",
+        path: "/",
+        maxAge: maxAgeMs
+      });
+
+      if (tokenJson.refresh_token) {
+        res.cookie("spotify_refresh_token", tokenJson.refresh_token, {
+          httpOnly: true,
+          secure: true,
+          sameSite: "none",
+          path: "/",
+          maxAge: 30 * 24 * 3600 * 1000
+        });
+      }
+
+      res.clearCookie("spotify_oauth_state", {
+        httpOnly: true,
+        secure: true,
+        sameSite: "none",
+        path: "/"
+      });
+
+      renderPopupResult(true, "Returning to SetLog...");
+    } catch {
+      renderPopupResult(false, "Network error exchanging Spotify authorization code.");
+    }
+  });
+
+  app.get("/api/spotify/now-playing", async (req, res) => {
+    const cookies = parseCookies(req.headers.cookie);
+    const accessToken = cookies.spotify_token;
+    if (!accessToken) {
+      res.json({ connected: false, isPlaying: false, track: null });
+      return;
+    }
+
+    try {
+      const currentRes = await fetch("https://api.spotify.com/v1/me/player/currently-playing", {
+        headers: { Authorization: `Bearer ${accessToken}` }
+      });
+
+      if (currentRes.status === 200) {
+        const data = (await currentRes.json()) as {
+          is_playing?: boolean;
+          item?: {
+            name?: string;
+            artists?: Array<{ name?: string }>;
+            album?: { images?: Array<{ url?: string }> };
+            external_urls?: { spotify?: string };
+          };
+        };
+        if (data.item) {
+          res.json({
+            connected: true,
+            isPlaying: Boolean(data.is_playing),
+            track: {
+              trackName: data.item.name || "Spotify Track",
+              artistName: (data.item.artists || []).map((a) => a.name).filter(Boolean).join(", ") || "Spotify",
+              albumArt: data.item.album?.images?.[0]?.url || "",
+              spotifyUrl: data.item.external_urls?.spotify || "https://open.spotify.com"
+            }
+          });
+          return;
+        }
+      }
+
+      const recentRes = await fetch("https://api.spotify.com/v1/me/player/recently-played?limit=1", {
+        headers: { Authorization: `Bearer ${accessToken}` }
+      });
+      if (recentRes.ok) {
+        const recent = (await recentRes.json()) as {
+          items?: Array<{
+            track?: {
+              name?: string;
+              artists?: Array<{ name?: string }>;
+              album?: { images?: Array<{ url?: string }> };
+              external_urls?: { spotify?: string };
+            };
+          }>;
+        };
+        const t = recent.items?.[0]?.track;
+        if (t) {
+          res.json({
+            connected: true,
+            isPlaying: false,
+            track: {
+              trackName: t.name || "Recent Track",
+              artistName: (t.artists || []).map((a) => a.name).filter(Boolean).join(", ") || "Spotify",
+              albumArt: t.album?.images?.[0]?.url || "",
+              spotifyUrl: t.external_urls?.spotify || "https://open.spotify.com"
+            }
+          });
+          return;
+        }
+      }
+
+      res.json({ connected: true, isPlaying: false, track: null });
+    } catch {
+      res.json({ connected: true, isPlaying: false, track: null });
+    }
+  });
+
+  app.post("/api/spotify/disconnect", (_req, res) => {
+    res.clearCookie("spotify_token", { httpOnly: true, secure: true, sameSite: "none", path: "/" });
+    res.clearCookie("spotify_refresh_token", {
+      httpOnly: true,
+      secure: true,
+      sameSite: "none",
+      path: "/"
+    });
+    res.json({ ok: true });
+  });
 
   app.post("/api/analyze-meal", async (req, res) => {
     const apiKey = process.env.GEMINI_API_KEY;

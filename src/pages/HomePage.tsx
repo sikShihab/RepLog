@@ -1,4 +1,15 @@
-import { Award, Camera, ChevronRight, Dumbbell, Flame, SlidersHorizontal, Zap } from "lucide-react";
+import {
+  Award,
+  Camera,
+  ChevronRight,
+  Dumbbell,
+  Flame,
+  Music2,
+  Navigation,
+  SlidersHorizontal,
+  Watch,
+  Zap
+} from "lucide-react";
 import { useMemo, useState } from "react";
 
 import { AppText } from "@/components/ui/AppText";
@@ -7,6 +18,7 @@ import { GlowingActivityRing } from "@/components/ui/LiquidRing";
 import { Screen } from "@/components/ui/Screen";
 import { SkeletonBlock } from "@/components/ui/SkeletonBlock";
 import { StatChip } from "@/components/ui/StatChip";
+import { ReadinessHeroCard } from "@/components/wearables/ReadinessHeroCard";
 import { WearableSyncCard } from "@/components/wearables/WearableSyncCard";
 import { StreakCard } from "@/components/workout/StreakCard";
 import { WorkoutHeroCard } from "@/components/workout/WorkoutHeroCard";
@@ -19,17 +31,39 @@ import { WorkoutPlanType } from "@/types";
 import { getCurrentWeekDays, getWorkoutOfTheDay } from "@/utils/date";
 import { computeNutritionTargets } from "@/utils/nutrition";
 import { buildProgressStats, calculateStreak } from "@/utils/progress";
+import { adaptPlanForWearable } from "@/utils/wearableAdapt";
 
 interface HomePageProps {
   onGoToWorkout: () => void;
+  onGoToRunSession: () => void;
   onGoToMeals: () => void;
+  onGoToProfile: () => void;
   onOpenPlanSetup: () => void;
 }
 
 type SplitFilter = "All" | "Upper" | "Lower" | "Full Body";
 
-export const HomePage = ({ onGoToWorkout, onGoToMeals, onOpenPlanSetup }: HomePageProps) => {
-  const { profile, workoutHistory, activeWorkout, meals, hydrationLogs, startWorkout } = useApp();
+export const HomePage = ({
+  onGoToWorkout,
+  onGoToRunSession,
+  onGoToMeals,
+  onGoToProfile,
+  onOpenPlanSetup
+}: HomePageProps) => {
+  const {
+    profile,
+    workoutHistory,
+    activeWorkout,
+    meals,
+    hydrationLogs,
+    routes,
+    adaptiveStatus,
+    readinessBreakdown,
+    connectorPrefs,
+    spotifyStatus,
+    connectSpotify,
+    startWorkout
+  } = useApp();
   const [selectedDayKey, setSelectedDayKey] = useState(() => new Date().toDateString());
   const [splitFilter, setSplitFilter] = useState<SplitFilter>("All");
   const [avatarFailed, setAvatarFailed] = useState(false);
@@ -42,7 +76,11 @@ export const HomePage = ({ onGoToWorkout, onGoToMeals, onOpenPlanSetup }: HomePa
 
   const todayKey = new Date().toDateString();
   const todayPlanType = activeWorkout?.planType ?? getWorkoutOfTheDay();
-  const todayPlan = workoutPlans.find((item) => item.type === todayPlanType) ?? workoutPlans[0];
+  const baseTodayPlan = workoutPlans.find((item) => item.type === todayPlanType) ?? workoutPlans[0];
+  const todayPlan = useMemo(
+    () => adaptPlanForWearable(baseTodayPlan, adaptiveStatus),
+    [baseTodayPlan, adaptiveStatus]
+  );
   const streak = calculateStreak(workoutHistory);
   const stats = buildProgressStats(workoutHistory);
 
@@ -98,6 +136,11 @@ export const HomePage = ({ onGoToWorkout, onGoToMeals, onOpenPlanSetup }: HomePa
     [profile]
   );
 
+  const todayHydration = useMemo(() => {
+    const key = toDateKey();
+    return hydrationLogs.find((h) => h.dateKey === key) ?? { glasses: 0, goalGlasses: 8 };
+  }, [hydrationLogs]);
+
   if (!profile) {
     return (
       <Screen>
@@ -141,11 +184,6 @@ export const HomePage = ({ onGoToWorkout, onGoToMeals, onOpenPlanSetup }: HomePa
     onGoToWorkout();
   };
 
-  const todayHydration = useMemo(() => {
-    const key = toDateKey();
-    return hydrationLogs.find((h) => h.dateKey === key) ?? { glasses: 0, goalGlasses: 8 };
-  }, [hydrationLogs]);
-
   const firstName = profile.name.split(" ")[0]?.toUpperCase() || "ATHLETE";
   const initials =
     profile.name
@@ -155,6 +193,8 @@ export const HomePage = ({ onGoToWorkout, onGoToMeals, onOpenPlanSetup }: HomePa
       .join("")
       .slice(0, 2)
       .toUpperCase() || "SL";
+
+  const latestRun = routes[0] ?? null;
 
   return (
     <Screen className="anim-entry">
@@ -345,18 +385,21 @@ export const HomePage = ({ onGoToWorkout, onGoToMeals, onOpenPlanSetup }: HomePa
         ) : null}
       </Card>
 
+      {/* Auto-Synced Sleep Readiness Score Hero */}
+      <ReadinessHeroCard />
+
       {/* Hero Volt Banner + Streak Card */}
       <div className="grid-home">
         <WorkoutHeroCard
           title={todayPlan.type}
           duration={todayPlan.durationMinutes}
           exercises={todayPlan.exercises.length}
-          estimatedCalories={Math.round(todayPlan.durationMinutes * 7.5)}
+          estimatedCalories={Math.round(todayPlan.durationMinutes * 7.5 * adaptiveStatus.intensityScale)}
           completionPct={activeDraftPct}
           subtitle={
             activeWorkout
               ? `Active ${activeWorkout.planType} session in progress.`
-              : workoutTaglines[todayPlan.type]
+              : `${readinessBreakdown.intensityTag} · ${workoutTaglines[todayPlan.type]}`
           }
           buttonLabel={activeWorkout ? "Resume" : "Start"}
           onPress={() => handleStart(todayPlan.type)}
@@ -371,6 +414,110 @@ export const HomePage = ({ onGoToWorkout, onGoToMeals, onOpenPlanSetup }: HomePa
               : "Finish one session today to ignite your streak."
           }
         />
+      </div>
+
+      {/* Outdoor GPS Run Launcher + Connected Apps Quick Row */}
+      <div className="grid-2">
+        <button type="button" onClick={onGoToRunSession} style={{ textAlign: "left", width: "100%" }}>
+          <Card
+            tone="raised"
+            style={{
+              padding: 18,
+              height: "100%",
+              flexDirection: "row",
+              alignItems: "center",
+              justifyContent: "space-between",
+              gap: 14,
+              borderColor: "rgba(56, 189, 248, 0.35)"
+            }}
+          >
+            <div style={{ display: "flex", alignItems: "center", gap: 14 }}>
+              <div
+                style={{
+                  width: 46,
+                  height: 46,
+                  borderRadius: 15,
+                  backgroundColor: "var(--hydro)",
+                  display: "flex",
+                  alignItems: "center",
+                  justifyContent: "center",
+                  flexShrink: 0
+                }}
+              >
+                <Navigation size={20} color="var(--ink-dark)" />
+              </div>
+              <div>
+                <AppText variant="section" weight="bold">
+                  Start Outdoor Run (GPS Map)
+                </AppText>
+                <AppText variant="caption" color="var(--text-muted)" className="mono-num">
+                  {latestRun
+                    ? `Last: ${latestRun.title} · ${latestRun.distanceKm.toFixed(2)} km`
+                    : "Live Google Maps route tracking & Strava splits"}
+                </AppText>
+              </div>
+            </div>
+            <ChevronRight size={18} color="var(--hydro)" />
+          </Card>
+        </button>
+
+        <Card
+          style={{
+            padding: 18,
+            gap: 12,
+            justifyContent: "center",
+            borderColor: "rgba(255,255,255,0.12)"
+          }}
+        >
+          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 10 }}>
+            <AppText variant="section" weight="bold">
+              Connected Apps
+            </AppText>
+            <button type="button" onClick={onGoToProfile}>
+              <AppText variant="caption" weight="bold" color="var(--accent)">
+                Manage
+              </AppText>
+            </button>
+          </div>
+
+          <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+            <button
+              type="button"
+              onClick={() => {
+                if (!spotifyStatus.connected) {
+                  void connectSpotify().then((r) => {
+                    if (!r.ok) onGoToProfile();
+                  });
+                } else {
+                  onGoToProfile();
+                }
+              }}
+              className={`sl-filter-chip ${spotifyStatus.connected ? "sl-filter-chip--active" : ""}`}
+              style={{ display: "inline-flex", alignItems: "center", gap: 6 }}
+            >
+              <Music2 size={13} />
+              <span>
+                {spotifyStatus.connected
+                  ? `Spotify · ${spotifyStatus.displayName || "Connected"}`
+                  : "Connect Spotify"}
+              </span>
+            </button>
+
+            <button
+              type="button"
+              onClick={onGoToProfile}
+              className={`sl-filter-chip ${connectorPrefs.appleFitnessConnected ? "sl-filter-chip--active" : ""}`}
+              style={{ display: "inline-flex", alignItems: "center", gap: 6 }}
+            >
+              <Watch size={13} />
+              <span>
+                {connectorPrefs.appleFitnessConnected
+                  ? "Apple Fitness · Auto-Sync"
+                  : "Connect Apple Fitness"}
+              </span>
+            </button>
+          </div>
+        </Card>
       </div>
 
       {/* Daily Meals Quick AI Camera Card */}

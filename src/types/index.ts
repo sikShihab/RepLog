@@ -139,6 +139,45 @@ export interface AdaptiveWorkoutStatus {
   reason: string;
 }
 
+export interface ReadinessBreakdown {
+  score: number;
+  sleepHours: number;
+  sleepScore: number;
+  sleepQualityLabel: "Optimal" | "Solid" | "Light" | "Sleep Debt";
+  intensityTag: string;
+  intensityColor: string;
+  summary: string;
+}
+
+export interface SpotifyTrackSummary {
+  trackName: string;
+  artistName: string;
+  albumArt?: string;
+  spotifyUrl?: string;
+}
+
+export interface SpotifyIntegrationStatus {
+  configured: boolean;
+  connected: boolean;
+  displayName?: string;
+  product?: string;
+  redirectUrls: string[];
+  nowPlaying?: {
+    isPlaying: boolean;
+    track: SpotifyTrackSummary | null;
+  } | null;
+}
+
+export interface ConnectorPreferences {
+  autoSyncEnabled: boolean;
+  preferredProvider: WearableProvider;
+  appleFitnessConnected: boolean;
+  healthConnectConnected: boolean;
+  garminConnected: boolean;
+  lastAutoSyncAt: string | null;
+  lastSleepImportedAt: string | null;
+}
+
 export interface RoutePoint {
   lat: number;
   lng: number;

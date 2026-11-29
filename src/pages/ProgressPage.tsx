@@ -6,6 +6,7 @@ import {
   Flag,
   Flame,
   Mountain,
+  Navigation,
   Trash2,
   Trophy,
   Upload
@@ -14,6 +15,8 @@ import { ChangeEvent, useEffect, useMemo, useRef, useState } from "react";
 
 import { ProgressChart } from "@/components/charts/ProgressChart";
 import { ThirtyDaySummaryChart } from "@/components/charts/ThirtyDaySummaryChart";
+import { LiveRunTrackerCard } from "@/components/maps/LiveRunTrackerCard";
+import { StravaRunFeedCard } from "@/components/maps/StravaRunFeedCard";
 import { MuscleMap3D } from "@/components/three/MuscleMap3D";
 import { RouteFlyover3D } from "@/components/three/RouteFlyover3D";
 import { AppText } from "@/components/ui/AppText";
@@ -42,12 +45,14 @@ interface ProgressPageProps {
 }
 
 export const ProgressPage = ({ onGoToWorkout }: ProgressPageProps) => {
-  const { user, workoutHistory, activeWorkout, routes, deleteWorkout, saveRoute } = useApp();
+  const { user, workoutHistory, activeWorkout, routes, deleteWorkout, saveRoute, deleteRoute } =
+    useApp();
   const [chartMetric, setChartMetric] = useState<"weight" | "volume">("weight");
   const [selectedExercise, setSelectedExercise] = useState<string>("");
   const [expandedWorkoutId, setExpandedWorkoutId] = useState<string | null>(null);
   const [deleteTargetId, setDeleteTargetId] = useState<string | null>(null);
   const [selectedRouteId, setSelectedRouteId] = useState<string | null>(null);
+  const [showLiveRunner, setShowLiveRunner] = useState(false);
   const [ghostModalOpen, setGhostModalOpen] = useState(false);
   const [gpxError, setGpxError] = useState<string | null>(null);
   const gpxInputRef = useRef<HTMLInputElement | null>(null);
@@ -159,7 +164,57 @@ export const ProgressPage = ({ onGoToWorkout }: ProgressPageProps) => {
             Drag to rotate · Tap any muscle to inspect freshness &amp; recent sets
           </AppText>
         </div>
-        <MuscleMap3D workoutHistory={workoutHistory} activeWorkout={activeWorkout} height={410} />
+        <MuscleMap3D workoutHistory={workoutHistory} activeWorkout={activeWorkout} height={450} />
+      </div>
+
+      {/* Strava-style Run Activity Feed & From -> To Route Map */}
+      <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
+        <div
+          style={{
+            display: "flex",
+            justifyContent: "space-between",
+            alignItems: "center",
+            flexWrap: "wrap",
+            gap: 10
+          }}
+        >
+          <div>
+            <AppText variant="title" weight="bold">
+              Outdoor Runs &amp; Route Map (Strava View)
+            </AppText>
+            <AppText variant="caption" color="var(--text-muted)">
+              Interactive Google Maps route from Start (A) to Finish (B) with kilometer splits.
+            </AppText>
+          </div>
+          <Button
+            label={showLiveRunner ? "Hide Live Run Map" : "Start New Run"}
+            onPress={() => setShowLiveRunner((v) => !v)}
+            variant={showLiveRunner ? "ghost" : "primary"}
+            compact
+            icon={<Navigation size={14} color={showLiveRunner ? "var(--text)" : "var(--ink-dark)"} />}
+          />
+        </div>
+
+        {showLiveRunner ? (
+          <LiveRunTrackerCard
+            compact
+            onSavedRoute={(saved) => {
+              setSelectedRouteId(saved.id);
+              setShowLiveRunner(false);
+            }}
+          />
+        ) : null}
+
+        <StravaRunFeedCard
+          routes={routes}
+          activeRoute={activeRoute}
+          onSelectRoute={(id) => setSelectedRouteId(id)}
+          onDeleteRoute={async (id) => {
+            await deleteRoute(id);
+            if (selectedRouteId === id) setSelectedRouteId(null);
+          }}
+          onLaunchGhostRace={() => setGhostModalOpen(true)}
+        />
       </div>
 
       {/* 3D Topographic Route Flyovers & Live Ghost Racing */}

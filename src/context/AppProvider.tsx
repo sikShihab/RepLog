@@ -1,4 +1,4 @@
-import { createContext, PropsWithChildren, useEffect, useMemo, useState } from "react";
+import { createContext, PropsWithChildren, useCallback, useEffect, useMemo, useRef, useState } from "react";
 
 import { workoutPlans } from "@/constants/plans";
 import { authRepository } from "@/lib/repositories/authRepository";
@@ -11,19 +11,30 @@ import {
   ActiveWorkoutDraft,
   AdaptiveWorkoutStatus,
   AppUser,
+  ConnectorPreferences,
   DailyMeal,
   HydrationLog,
   LoggedSet,
   MealSlot,
   MealSource,
   OnboardingPayload,
+  ReadinessBreakdown,
   RouteActivity,
+  SpotifyIntegrationStatus,
   UserProfile,
   WearableProvider,
   WearableSnapshot,
   WorkoutPlanType,
   WorkoutRecord
 } from "@/types";
+import {
+  computeReadinessBreakdown,
+  defaultConnectorPreferences,
+  loadConnectorPreferences,
+  ParsedHealthMetrics,
+  pullBrowserHealthSleepSnapshot,
+  saveConnectorPreferences
+} from "@/utils/healthConnectors";
 import { createDraftFromPlan } from "@/utils/progress";
 import {
   adaptPlanForWearable,
@@ -63,6 +74,21 @@ interface AppContextValue {
   wearables: WearableSnapshot[];
   latestWearable: WearableSnapshot | null;
   adaptiveStatus: AdaptiveWorkoutStatus;
+  readinessBreakdown: ReadinessBreakdown;
+  connectorPrefs: ConnectorPreferences;
+  autoSyncing: boolean;
+  setAutoSyncEnabled: (enabled: boolean) => void;
+  triggerAutoSync: (force?: boolean) => Promise<void>;
+  connectAppleFitness: (importedMetrics?: ParsedHealthMetrics) => Promise<void>;
+  disconnectAppleFitness: () => void;
+  setHealthProviderConnection: (
+    provider: "apple_health" | "health_connect" | "garmin",
+    connected: boolean
+  ) => void;
+  spotifyStatus: SpotifyIntegrationStatus;
+  refreshSpotifyStatus: () => Promise<void>;
+  connectSpotify: () => Promise<{ ok: boolean; needsConfig?: boolean; message?: string }>;
+  disconnectSpotify: () => Promise<void>;
   forceFullIntensity: boolean;
   setForceFullIntensity: (force: boolean) => void;
   routes: RouteActivity[];
@@ -107,6 +133,17 @@ export const AppProvider = ({ children }: PropsWithChildren) => {
   const [wearables, setWearables] = useState<WearableSnapshot[]>([]);
   const [routes, setRoutes] = useState<RouteActivity[]>([]);
   const [forceFullIntensity, setForceFullIntensity] = useState(false);
+  const [connectorPrefs, setConnectorPrefs] = useState<ConnectorPreferences>(defaultConnectorPreferences);
+  const [autoSyncing, setAutoSyncing] = useState(false);
+  const [spotifyStatus, setSpotifyStatus] = useState<SpotifyIntegrationStatus>({
+    configured: false,
+    connected: false,
+    redirectUrls: [],
+    nowPlaying: null
+  });
+
+  const wearablesReadyRef = useRef(false);
+  const autoSyncAttemptedUserRef = useRef<string | null>(null);
 
   useEffect(() => {
     let unsubProfile: (() => void) | undefined;
@@ -126,6 +163,8 @@ export const AppProvider = ({ children }: PropsWithChildren) => {
       unsubWearables?.();
       unsubRoutes?.();
 
+      wearablesReadyRef.current = false;
+      autoSyncAttemptedUserRef.current = null;
       setUser(nextUser);
 
       if (!nextUser) {
@@ -136,10 +175,12 @@ export const AppProvider = ({ children }: PropsWithChildren) => {
         setHydrationLogs([]);
         setWearables([]);
         setRoutes([]);
+        setConnectorPrefs(defaultConnectorPreferences);
         setInitializing(false);
         return;
       }
 
+      setConnectorPrefs(loadConnectorPreferences(nextUser.id));
       setInitializing(true);
 
       authRepository
@@ -170,6 +211,7 @@ export const AppProvider = ({ children }: PropsWithChildren) => {
           });
 
           unsubWearables = wearableRepository.subscribeToWearables(nextUser.id, (liveWearables) => {
+            wearablesReadyRef.current = true;
             setWearables(liveWearables);
           });
 
@@ -211,6 +253,244 @@ export const AppProvider = ({ children }: PropsWithChildren) => {
     }
     return base;
   }, [latestWearable, forceFullIntensity]);
+
+  const readinessBreakdown = useMemo(
+    () => computeReadinessBreakdown(latestWearable, adaptiveStatus),
+    [latestWearable, adaptiveStatus]
+  );
+
+  const refreshSpotifyStatus = useCallback(async () => {
+    try {
+      const res = await fetch("/api/spotify/status", { credentials: "include" });
+      if (!res.ok) return;
+      const statusData = (await res.json()) as SpotifyIntegrationStatus;
+      let nowPlaying: SpotifyIntegrationStatus["nowPlaying"] = null;
+      if (statusData.connected) {
+        try {
+          const npRes = await fetch("/api/spotify/now-playing", { credentials: "include" });
+          if (npRes.ok) {
+            const npData = (await npRes.json()) as {
+              isPlaying?: boolean;
+              track?: SpotifyIntegrationStatus["nowPlaying"] extends infer T
+                ? T extends { track: infer K }
+                  ? K
+                  : never
+                : never;
+            };
+            nowPlaying = {
+              isPlaying: Boolean(npData.isPlaying),
+              track: npData.track ?? null
+            };
+          }
+        } catch {
+          // Ignore playback polling failure
+        }
+      }
+      setSpotifyStatus({
+        configured: Boolean(statusData.configured),
+        connected: Boolean(statusData.connected),
+        displayName: statusData.displayName,
+        product: statusData.product,
+        redirectUrls: Array.isArray(statusData.redirectUrls) ? statusData.redirectUrls : [],
+        nowPlaying
+      });
+    } catch {
+      // Ignore offline/network error
+    }
+  }, []);
+
+  useEffect(() => {
+    void refreshSpotifyStatus();
+    const onMessage = (event: MessageEvent) => {
+      const data = event.data as { type?: string; provider?: string } | null;
+      if (data?.type === "OAUTH_AUTH_SUCCESS" && data?.provider === "spotify") {
+        void refreshSpotifyStatus();
+      }
+    };
+    window.addEventListener("message", onMessage);
+    return () => window.removeEventListener("message", onMessage);
+  }, [refreshSpotifyStatus]);
+
+  const updatePrefs = useCallback(
+    (updater: (curr: ConnectorPreferences) => ConnectorPreferences) => {
+      setConnectorPrefs((curr) => {
+        const next = updater(curr);
+        if (user) {
+          saveConnectorPreferences(user.id, next);
+        }
+        return next;
+      });
+    },
+    [user]
+  );
+
+  const setAutoSyncEnabled = useCallback(
+    (enabled: boolean) => {
+      updatePrefs((curr) => ({ ...curr, autoSyncEnabled: enabled }));
+    },
+    [updatePrefs]
+  );
+
+  const setHealthProviderConnection = useCallback(
+    (provider: "apple_health" | "health_connect" | "garmin", connected: boolean) => {
+      updatePrefs((curr) => ({
+        ...curr,
+        appleFitnessConnected:
+          provider === "apple_health" ? connected : curr.appleFitnessConnected,
+        healthConnectConnected:
+          provider === "health_connect" ? connected : curr.healthConnectConnected,
+        garminConnected: provider === "garmin" ? connected : curr.garminConnected,
+        preferredProvider: connected ? provider : curr.preferredProvider
+      }));
+    },
+    [updatePrefs]
+  );
+
+  const syncWearableInternal = useCallback(
+    async (userId: string, payload: SyncWearablePayload) => {
+      const recoveryScore = computeRecoveryScore({
+        sleepHours: payload.sleepHours,
+        stressLevel: payload.stressLevel,
+        hrvMs: payload.hrvMs,
+        restingHr: payload.restingHr
+      });
+
+      await wearableRepository.saveSnapshot({
+        id: `wearable-${Date.now()}`,
+        userId,
+        provider: payload.provider,
+        heartRateBpm: payload.heartRateBpm,
+        restingHr: payload.restingHr,
+        sleepHours: payload.sleepHours,
+        stressLevel: payload.stressLevel,
+        hrvMs: payload.hrvMs,
+        recoveryScore
+      });
+    },
+    []
+  );
+
+  const triggerAutoSync = useCallback(
+    async (force = false) => {
+      if (!user) return;
+      if (!force && !connectorPrefs.autoSyncEnabled) return;
+      setAutoSyncing(true);
+      try {
+        const metrics = await pullBrowserHealthSleepSnapshot(connectorPrefs);
+        await syncWearableInternal(user.id, {
+          provider: metrics.provider,
+          heartRateBpm: metrics.heartRateBpm,
+          restingHr: metrics.restingHr,
+          sleepHours: metrics.sleepHours,
+          stressLevel: metrics.stressLevel,
+          hrvMs: metrics.hrvMs
+        });
+        updatePrefs((curr) => ({
+          ...curr,
+          lastAutoSyncAt: new Date().toISOString()
+        }));
+      } finally {
+        setAutoSyncing(false);
+      }
+    },
+    [user, connectorPrefs, syncWearableInternal, updatePrefs]
+  );
+
+  useEffect(() => {
+    if (!user || !wearablesReadyRef.current || !connectorPrefs.autoSyncEnabled) return;
+    if (autoSyncAttemptedUserRef.current === user.id) return;
+
+    const latestMs = latestWearable?.syncedAt ? Date.parse(latestWearable.syncedAt) : 0;
+    const staleThresholdMs = 6 * 3600 * 1000;
+    const isFresh = Number.isFinite(latestMs) && Date.now() - latestMs < staleThresholdMs;
+
+    autoSyncAttemptedUserRef.current = user.id;
+    if (!isFresh) {
+      void triggerAutoSync(false);
+    }
+  }, [user, wearables, latestWearable, connectorPrefs.autoSyncEnabled, triggerAutoSync]);
+
+  const connectAppleFitness = useCallback(
+    async (importedMetrics?: ParsedHealthMetrics) => {
+      if (!user) return;
+      updatePrefs((curr) => ({
+        ...curr,
+        appleFitnessConnected: true,
+        preferredProvider: "apple_health",
+        lastSleepImportedAt: new Date().toISOString()
+      }));
+
+      if (importedMetrics) {
+        await syncWearableInternal(user.id, {
+          provider: importedMetrics.provider,
+          heartRateBpm: importedMetrics.heartRateBpm,
+          restingHr: importedMetrics.restingHr,
+          sleepHours: importedMetrics.sleepHours,
+          stressLevel: importedMetrics.stressLevel,
+          hrvMs: importedMetrics.hrvMs
+        });
+        updatePrefs((curr) => ({
+          ...curr,
+          lastAutoSyncAt: new Date().toISOString()
+        }));
+      } else {
+        await triggerAutoSync(true);
+      }
+    },
+    [user, updatePrefs, syncWearableInternal, triggerAutoSync]
+  );
+
+  const disconnectAppleFitness = useCallback(() => {
+    updatePrefs((curr) => ({
+      ...curr,
+      appleFitnessConnected: false
+    }));
+  }, [updatePrefs]);
+
+  const connectSpotify = useCallback(async () => {
+    try {
+      const res = await fetch("/api/spotify/auth-url", { credentials: "include" });
+      const data = (await res.json()) as {
+        configured?: boolean;
+        url?: string;
+        redirectUrls?: string[];
+        message?: string;
+      };
+      if (!data.configured || !data.url) {
+        await refreshSpotifyStatus();
+        return {
+          ok: false,
+          needsConfig: true,
+          message:
+            data.message ||
+            "Configure SPOTIFY_CLIENT_ID and SPOTIFY_CLIENT_SECRET in Settings > Secrets."
+        };
+      }
+
+      const popup = window.open(
+        data.url,
+        "setlog-spotify-oauth",
+        "width=520,height=680,menubar=no,toolbar=no"
+      );
+      if (!popup) {
+        return {
+          ok: false,
+          message: "Popup was blocked by the browser. Please allow popups for this site."
+        };
+      }
+      return { ok: true };
+    } catch (err) {
+      return {
+        ok: false,
+        message: err instanceof Error ? err.message : "Could not start Spotify connection."
+      };
+    }
+  }, [refreshSpotifyStatus]);
+
+  const disconnectSpotify = useCallback(async () => {
+    await fetch("/api/spotify/disconnect", { method: "POST", credentials: "include" });
+    await refreshSpotifyStatus();
+  }, [refreshSpotifyStatus]);
 
   const signInWithGoogle = async () => {
     await authRepository.signInWithGoogle();
@@ -497,6 +777,18 @@ export const AppProvider = ({ children }: PropsWithChildren) => {
         wearables,
         latestWearable,
         adaptiveStatus,
+        readinessBreakdown,
+        connectorPrefs,
+        autoSyncing,
+        setAutoSyncEnabled,
+        triggerAutoSync,
+        connectAppleFitness,
+        disconnectAppleFitness,
+        setHealthProviderConnection,
+        spotifyStatus,
+        refreshSpotifyStatus,
+        connectSpotify,
+        disconnectSpotify,
         forceFullIntensity,
         setForceFullIntensity,
         routes,

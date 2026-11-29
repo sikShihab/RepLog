@@ -1,6 +1,7 @@
-import { Camera, Check, Pause, Play, Plus, ShieldAlert, SkipForward, Timer, Video } from "lucide-react";
+import { Camera, Check, Navigation, Pause, Play, Plus, ShieldAlert, SkipForward, Timer, Video } from "lucide-react";
 import { KeyboardEvent, PointerEvent, useEffect, useMemo, useRef, useState } from "react";
 
+import { LiveRunTrackerCard } from "@/components/maps/LiveRunTrackerCard";
 import { AppText } from "@/components/ui/AppText";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
@@ -37,10 +38,11 @@ const formatDurationSec = (totalSeconds: number) => {
 };
 
 interface WorkoutPageProps {
+  initialMode?: "strength" | "run";
   onGoToProgress: () => void;
 }
 
-export const WorkoutPage = ({ onGoToProgress }: WorkoutPageProps) => {
+export const WorkoutPage = ({ initialMode = "strength", onGoToProgress }: WorkoutPageProps) => {
   const {
     activeWorkout,
     adaptiveStatus,
@@ -54,6 +56,12 @@ export const WorkoutPage = ({ onGoToProgress }: WorkoutPageProps) => {
     discardWorkout,
     workoutHistory
   } = useApp();
+
+  const [studioMode, setStudioMode] = useState<"strength" | "run">(initialMode);
+
+  useEffect(() => {
+    setStudioMode(initialMode);
+  }, [initialMode]);
 
   const [inputs, setInputs] = useState<SetInputMap>({});
   const [focusedField, setFocusedField] = useState<string | null>(null);
@@ -376,58 +384,96 @@ export const WorkoutPage = ({ onGoToProgress }: WorkoutPageProps) => {
 
     return (
       <Screen className="anim-entry">
-        <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
-          <AppText as="h1" variant="display" weight="bold">
-            Workout Studio
-          </AppText>
-          <AppText color="var(--text-muted)">
-            Select a training split to launch your session with guided sets, AI form check, and rest timers.
-          </AppText>
+        <div
+          style={{
+            display: "flex",
+            justifyContent: "space-between",
+            alignItems: "flex-end",
+            gap: 14,
+            flexWrap: "wrap"
+          }}
+        >
+          <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
+            <AppText as="h1" variant="display" weight="bold">
+              Workout Studio
+            </AppText>
+            <AppText color="var(--text-muted)">
+              {studioMode === "run"
+                ? "Start a live GPS running session on Google Maps and save your route like Strava."
+                : "Select a training split to launch your session with guided sets, AI form check, and rest timers."}
+            </AppText>
+          </div>
+
+          <div className="sl-segmented">
+            <button
+              type="button"
+              onClick={() => setStudioMode("strength")}
+              className={`sl-segmented-btn ${studioMode === "strength" ? "sl-segmented-btn--active" : ""}`}
+            >
+              Strength Splits
+            </button>
+            <button
+              type="button"
+              onClick={() => setStudioMode("run")}
+              className={`sl-segmented-btn ${studioMode === "run" ? "sl-segmented-btn--active" : ""}`}
+              style={{ display: "inline-flex", alignItems: "center", gap: 6 }}
+            >
+              <Navigation size={14} />
+              <span>Run Session (Map)</span>
+            </button>
+          </div>
         </div>
 
-        {adaptiveStatus.mode !== "standard" || forceFullIntensity ? (
-          <Card
-            style={{
-              padding: "14px 18px",
-              flexDirection: "row",
-              justifyContent: "space-between",
-              alignItems: "center",
-              gap: 12,
-              flexWrap: "wrap",
-              borderColor:
-                adaptiveStatus.mode === "recovery"
-                  ? "rgba(251, 191, 36, 0.4)"
-                  : "rgba(216, 242, 85, 0.35)"
-            }}
-          >
-            <div style={{ display: "flex", alignItems: "center", gap: 10, flex: 1, minWidth: 200 }}>
-              <ShieldAlert
-                size={18}
-                color={adaptiveStatus.mode === "recovery" ? "var(--warning)" : "var(--accent)"}
-              />
-              <div>
-                <AppText
-                  variant="label"
-                  weight="bold"
-                  color={adaptiveStatus.mode === "recovery" ? "var(--warning)" : "var(--accent)"}
-                >
-                  {adaptiveStatus.headline}
-                </AppText>
-                <AppText variant="caption" color="var(--text-muted)">
-                  {adaptiveStatus.reason}
-                </AppText>
-              </div>
-            </div>
-            {(adaptiveStatus.mode === "recovery" || forceFullIntensity) ? (
-              <Button
-                label={forceFullIntensity ? "Restore Auto-Adapt" : "Override 100%"}
-                onPress={() => setForceFullIntensity(!forceFullIntensity)}
-                variant="ghost"
-                compact
-              />
+        {studioMode === "run" ? (
+          <>
+            <LiveRunTrackerCard onSavedRoute={() => onGoToProgress()} />
+            <AudioDuckingDock />
+          </>
+        ) : (
+          <>
+            {adaptiveStatus.mode !== "standard" || forceFullIntensity ? (
+              <Card
+                style={{
+                  padding: "14px 18px",
+                  flexDirection: "row",
+                  justifyContent: "space-between",
+                  alignItems: "center",
+                  gap: 12,
+                  flexWrap: "wrap",
+                  borderColor:
+                    adaptiveStatus.mode === "recovery"
+                      ? "rgba(251, 191, 36, 0.4)"
+                      : "rgba(216, 242, 85, 0.35)"
+                }}
+              >
+                <div style={{ display: "flex", alignItems: "center", gap: 10, flex: 1, minWidth: 200 }}>
+                  <ShieldAlert
+                    size={18}
+                    color={adaptiveStatus.mode === "recovery" ? "var(--warning)" : "var(--accent)"}
+                  />
+                  <div>
+                    <AppText
+                      variant="label"
+                      weight="bold"
+                      color={adaptiveStatus.mode === "recovery" ? "var(--warning)" : "var(--accent)"}
+                    >
+                      {adaptiveStatus.headline}
+                    </AppText>
+                    <AppText variant="caption" color="var(--text-muted)">
+                      {adaptiveStatus.reason}
+                    </AppText>
+                  </div>
+                </div>
+                {(adaptiveStatus.mode === "recovery" || forceFullIntensity) ? (
+                  <Button
+                    label={forceFullIntensity ? "Restore Auto-Adapt" : "Override 100%"}
+                    onPress={() => setForceFullIntensity(!forceFullIntensity)}
+                    variant="ghost"
+                    compact
+                  />
+                ) : null}
+              </Card>
             ) : null}
-          </Card>
-        ) : null}
 
         {/* Dark Studio Poster Hero Card (inspired by reference 2) */}
         <div
@@ -608,6 +654,8 @@ export const WorkoutPage = ({ onGoToProgress }: WorkoutPageProps) => {
           exercise={videoExercise}
           onClose={() => setVideoExercise(null)}
         />
+          </>
+        )}
       </Screen>
     );
   }

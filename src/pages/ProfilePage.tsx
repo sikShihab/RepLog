@@ -7,6 +7,7 @@ import { Card } from "@/components/ui/Card";
 import { Input } from "@/components/ui/Input";
 import { Screen } from "@/components/ui/Screen";
 import { SkeletonBlock } from "@/components/ui/SkeletonBlock";
+import { ConnectedAppsCard } from "@/components/wearables/ConnectedAppsCard";
 import { WearableSyncCard } from "@/components/wearables/WearableSyncCard";
 import { goalLabels, levelLabels } from "@/constants/copy";
 import { useApp } from "@/hooks/useApp";
@@ -219,6 +220,8 @@ export const ProfilePage = ({ onOpenPlanSetup }: ProfilePageProps) => {
           </div>
         </Card>
       </div>
+
+      <ConnectedAppsCard />
 
       <WearableSyncCard />
 

@@ -32,6 +32,7 @@ const AppContent = () => {
   const { initializing, user, profile } = useApp();
   const [activeTab, setActiveTab] = useState<AppTab>(() => parseHashTab() ?? "home");
   const [reconfiguringPlan, setReconfiguringPlan] = useState(false);
+  const [workoutInitialMode, setWorkoutInitialMode] = useState<"strength" | "run">("strength");
 
   useEffect(() => {
     const onHashChange = () => {
@@ -92,20 +93,42 @@ const AppContent = () => {
   }
 
   return (
-    <TabShell activeTab={activeTab} onSelectTab={setActiveTab}>
+    <TabShell
+      activeTab={activeTab}
+      onSelectTab={(tab) => {
+        if (tab === "workout") setWorkoutInitialMode("strength");
+        setActiveTab(tab);
+      }}
+    >
       {activeTab === "home" ? (
         <HomePage
-          onGoToWorkout={() => setActiveTab("workout")}
+          onGoToWorkout={() => {
+            setWorkoutInitialMode("strength");
+            setActiveTab("workout");
+          }}
+          onGoToRunSession={() => {
+            setWorkoutInitialMode("run");
+            setActiveTab("workout");
+          }}
           onGoToMeals={() => setActiveTab("meals")}
+          onGoToProfile={() => setActiveTab("profile")}
           onOpenPlanSetup={() => setReconfiguringPlan(true)}
         />
       ) : null}
       {activeTab === "workout" ? (
-        <WorkoutPage onGoToProgress={() => setActiveTab("progress")} />
+        <WorkoutPage
+          initialMode={workoutInitialMode}
+          onGoToProgress={() => setActiveTab("progress")}
+        />
       ) : null}
       {activeTab === "meals" ? <MealsPage /> : null}
       {activeTab === "progress" ? (
-        <ProgressPage onGoToWorkout={() => setActiveTab("workout")} />
+        <ProgressPage
+          onGoToWorkout={() => {
+            setWorkoutInitialMode("strength");
+            setActiveTab("workout");
+          }}
+        />
       ) : null}
       {activeTab === "profile" ? (
         <ProfilePage onOpenPlanSetup={() => setReconfiguringPlan(true)} />
@@ -115,11 +138,47 @@ const AppContent = () => {
 };
 
 export default function App() {
+  const [quotaExceeded, setQuotaExceeded] = useState(false);
+
+  useEffect(() => {
+    const handler = () => setQuotaExceeded(true);
+    window.addEventListener("gmp-quota-exceeded", handler);
+    return () => window.removeEventListener("gmp-quota-exceeded", handler);
+  }, []);
+
   return (
     <ErrorBoundary>
+      {quotaExceeded ? (
+        <div
+          role="alert"
+          style={{
+            position: "sticky",
+            top: 0,
+            zIndex: 1000,
+            padding: "8px 16px",
+            backgroundColor: "#FEF3C7",
+            borderBottom: "1px solid #F59E0B",
+            color: "#78350F",
+            fontSize: 13,
+            textAlign: "center"
+          }}
+        >
+          Google Maps Platform quota reached for this preview. Please try again later or{" "}
+          <a
+            href="https://developers.google.com/maps/ai/ai-studio?utm_campaign=gmp_mcp_codeassist_v1_aistudio#quota_exceeded_errors"
+            target="_blank"
+            rel="noopener noreferrer"
+            style={{ color: "#92400E", textDecoration: "underline", fontWeight: 700 }}
+          >
+            configure your own Google Cloud API key
+          </a>
+          .
+        </div>
+      ) : null}
       <AppProvider>
         <AppContent />
       </AppProvider>
     </ErrorBoundary>
   );
 }
+
